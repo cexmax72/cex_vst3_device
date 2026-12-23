@@ -27,9 +27,15 @@ int main(int c, char** a)
         p->getBusCount(true), p->getBusCount(false), p->acceptsMidi(), p->producesMidi(), p->getParameters().size(), p->hasEditor());
     p->enableAllBuses(); Head h; p->setPlayHead(&h); p->setRateAndBufferSizeDetails(48000, 512); p->prepareToPlay(48000, 512);
     juce::AudioBuffer<float> b(juce::jmax(p->getTotalNumInputChannels(), p->getTotalNumOutputChannels()), 512); int on = 0, off = 0; float peak = 0;
-    for (int i = 0; i < 187; ++i) { h.ppq = i * 512 / 24000.0; for (int q = 0; q < b.getNumChannels(); ++q) juce::FloatVectorOperations::fill(b.getWritePointer(q), 0.25f, 512);
+    for (int i = 0; i < 187; ++i) { h.ppq = i * 512 / 24000.0; for (int q = 0; q < b.getNumChannels(); ++q) juce::FloatVectorOperations::fill(b.getWritePointer(q), 0.8f, 512);
         juce::MidiBuffer m; p->processBlock(b, m); for (const auto e : m) { if (e.getMessage().isNoteOn()) ++on; if (e.getMessage().isNoteOff()) ++off; } peak = juce::jmax(peak, b.getMagnitude(0, 0, 512)); }
     printf("notes out: %d on, %d off  peak %.3f\n", on, off, peak);
+    // sidechain: con Source = Side l'uscita deve dipendere solo dal secondo ingresso
+    juce::AudioProcessorParameter* sp = nullptr; for (auto* q : p->getParameters()) if (q->getName(32) == "Source") sp = q;
+    if (sp != nullptr && p->getTotalNumInputChannels() == 4) {
+        float r[2]; for (int k = 0; k < 2; ++k) { sp->setValue(1.0f); float g = 0; for (int i = 0; i < 300; ++i) { for (int q = 0; q < 4; ++q) juce::FloatVectorOperations::fill(b.getWritePointer(q), q < 2 ? 0.8f : k ? 0.8f : 0.0f, 512); juce::MidiBuffer m; p->processBlock(b, m); if (i > 200 || k) g = juce::jmax(g, b.getMagnitude(0, 0, 512)); } r[k] = g; }
+        printf("sidechain silent %.3f, playing %.3f\n", r[0], r[1]); if (r[0] > 0.01f || r[1] < 0.1f) { puts("FAIL sidechain"); return 1; }
+    }
     juce::MemoryBlock s1, s2; p->getStateInformation(s1); p->setStateInformation(s1.getData(), (int) s1.getSize()); p->getStateInformation(s2);
     if (s1 != s2) { puts("FAIL state"); return 1; } printf("state ok, %d bytes\n", (int) s1.getSize());
     if (c > 2) {

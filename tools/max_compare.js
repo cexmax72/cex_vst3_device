@@ -1,8 +1,9 @@
 // Confronto campione per campione fra il gen~ di Max e il C++ tradotto.
-// node max_compare.js make casi.json cartella   -> cmp_<giro>.maxpat (nome in patch.txt), cmp.cpp, src.wav
+// node max_compare.js make casi.json cartella [da-a]   (Max compila bene fino a 6-8 casi per volta)
+//     -> cmp_<giro>.maxpat (nome in patch.txt), cmp.cpp, src.wav
 // node max_compare.js check cartella            -> confronta m<N>.wav (Max) con c<N>.f32 (C++)
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const [, , cmd, a1, a2] = process.argv;
+const [, , cmd, a1, a2, a3] = process.argv;
 const fwd = p => path.resolve(p).replace(/\\/g, '/');
 function wav(file, ch, sr) {
 	const n = ch[0].length, c = ch.length, b = Buffer.alloc(44 + n * c * 4);
@@ -18,7 +19,9 @@ function readWav(file) {
 	return Array.from({ length: c }, (_, k) => Float32Array.from({ length: n }, (_, i) => { const o = d[0] + (i * c + k) * bits / 8; return bits === 32 ? b.readFloatLE(o) : bits === 24 ? b.readIntLE(o, 3) / 8388608 : b.readInt16LE(o) / 32768; }));
 }
 if (cmd === 'make') {
-	const cfg = JSON.parse(fs.readFileSync(a1, 'utf8')), dir = fwd(a2), sr = cfg.sr, len = Math.round(cfg.seconds * sr), base = fs.readFileSync(path.resolve(path.dirname(a1), cfg.engine), 'utf8');
+	const cfg = JSON.parse(fs.readFileSync(a1, 'utf8'));
+	if (a3) { const [x, y] = a3.split('-').map(Number); cfg.cases = cfg.cases.slice(x, y + 1); }
+	const dir = fwd(a2), sr = cfg.sr, len = Math.round(cfg.seconds * sr), base = fs.readFileSync(path.resolve(path.dirname(a1), cfg.engine), 'utf8');
 	// ingresso: note pizzicate e un po' di rumore, sempre uguale
 	let s = 12345; const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296) * 2 - 1;
 	const L = new Float32Array(len), R = new Float32Array(len);

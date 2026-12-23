@@ -1,0 +1,490 @@
+// cex_audio_Dynamics - gen~ engine: port of the six "processors" of Mutable Instruments Streams
+// (dual dynamics gate). v2: the device runs two copies of this engine (role 0 = channel 1,
+// role 1 = channel 2), with the Single / Linked / L-R / Series modes and a sidechain source.
+// v3: a second character for Vactrol, Half-life: a low pass gate whose level and cutoff halve every Half
+// (our own, after the half-life decays of Wakefield and Taylor, Generating Sound and Organizing Time, ch. 6).
+// Original code: pichenettes/eurorack, streams/ (MIT license, (c) Emilie Gillet).
+// The module computes, at 31089 Hz, a VCA gain and a VCF frequency from the SIGNAL and EXCITE
+// inputs; the analog VCA and low-pass filter are emulated here (linear VCA, 2-pole low-pass).
+// Values are kept in the module's integer scales (audio/excite +-32767, gain and frequency
+// 0..65535) so the formulas stay close to the original.
+//
+// in1, in2: device audio L/R   in3: phasor~ 4n (beat position, for Sync)   in4: sidechain (mono)
+// in5, in6: channel 1's wet output (only used by channel 2)
+// role 0 (channel 1): out1, out2 = wet L/R
+// role 1 (channel 2): out1, out2 = final device output (mode routing, dry/wet, level)
+// out3: VCA gain (linear)   out4: VCF frequency 0..1   out5: gain reduction (dB, Comp)
+
+// one-pole coefficient from the module's vactrol_time table (index 0..639), at the host rate
+lpc(idx) {
+	t = 0.001 * pow(10, idx / 128);
+	if (idx < 0.5) t = 0.0001;
+	else if (idx < 1.5) t = 0.0002;
+	else if (idx < 2.5) t = 0.0005;
+	else if (idx < 3.5) t = 0.001;
+	return 1 - exp(-1 / (t * samplerate));
+}
+// per-sample coefficient written for 31089 Hz, converted to the host rate
+adapt(k) {
+	return 1 - pow(1 - k, 31089 / samplerate);
+}
+// envelope segment time (s) from a 0..65535 time code (lut_env_increments: T^0.25 linear, 0.5 ms .. 12 s)
+segtime(code) {
+	idx = floor(code / 256);
+	a = pow(0.0005, 0.25);
+	b = pow(12, 0.25);
+	return pow(a + (b - a) * idx / 256, 4);
+}
+// vactrol saturation waveshaper (wav_gompertz), x 0..1 -> 0..1
+gomp(x) {
+	xx = clamp(x, 0, 1);
+	m0 = exp(-10);
+	m1 = exp(-10 * exp(-13)) + 0.1;
+	return (exp(-10 * exp(-13 * xx)) + 0.1 * pow(xx, 0.05) - m0) / (m1 - m0);
+}
+
+Param func(0, min=0, max=5);
+Param alt(0, min=0, max=1);
+Param shape(0.3, min=0, max=1);
+Param modp(0.5, min=0, max=1);
+Param sense(0, min=-24, max=24);
+Param source(0, min=0, max=3);
+Param trig(0, min=0, max=1);
+Param ratioi(2, min=0, max=9);
+Param drywet(1, min=0, max=1);
+Param level(1, min=0, max=4);
+Param role(0, min=0, max=1);     // 0 = channel 1, 1 = channel 2
+Param mode(0, min=0, max=3);     // 0 Single, 1 Linked, 2 L/R, 3 Series
+Param sh2(0.5, min=0, max=1);    // channel 2's Shape and Mod: in Linked they are the module's "globals"
+Param md2(0.5, min=0, max=1);
+
+// Vactrol character: 0 Streams, 1 Half-life (channel 1 only); attack and half in milliseconds
+Param vchar(0, min=0, max=1);
+Param hatt(2, min=0.1, max=1000);
+Param hhalf(120, min=1, max=10000);
+
+// shared
+History lastfunc(-1);
+History pk(0);
+History spk(0);
+History bcount(0);
+History lastb(0);
+History fa(0);
+History fo(0);
+// envelope
+History egate(0);
+History eseg(2);
+History ephase(0);
+History estart(0);
+History evalue(0);
+History erm(0);
+History egl(0);
+// vactrol
+History vs0(0);
+History vs1(0);
+History vs2(0);
+History vs3(0);
+History vex(0);
+History vgate(0);
+// half-life gate
+History hpk(0);
+History hlev(0);
+History hgate(0);
+History hrise(0);
+// follower: two Chamberlin SVFs + 3 bands
+History al_lp(0);
+History al_bp(0);
+History am_lp(0);
+History am_bp(0);
+Data fol(3, 5);   // per band: 0 e0, 1 e1, 2 follower, 3 follower_lp, 4 spectrum
+History cen(0);
+// compressor
+History sdet(0);
+History cdet(0);
+// lorenz
+History lx(0.1);
+History ly(0);
+History lz(0);
+History lvcf(0);
+History lvca(0);
+// output filter (TPT SVF, L and R)
+History f1l(0);
+History f2l(0);
+History f1r(0);
+History f2r(0);
+// parameter smoothing (about 10 ms): no zipper noise on Dry/Wet, Level and Sense
+History sdw(1);
+History slev(1);
+History ssg(1);
+
+TH = 13653;              // kSchmittTriggerThreshold
+S8 = adapt(1 / 256);     // parameter smoothing (>> 8)
+p0 = floor(shape * 65535);
+p1 = floor(modp * 65535);
+fn = floor(func + 0.5);
+al = alt > 0.5;
+md = floor(mode + 0.5);
+r1 = role > 0.5;
+lk = md == 1 && !r1;             // Linked: channel 1 takes channel 2's knobs as extra times
+g0 = p0; g1 = p1; g2 = floor(sh2 * 65535); g3 = floor(md2 * 65535);
+// which audio this channel processes
+xl = in1; xr = in2;
+if (!r1) { if (md == 2) xr = in1; }
+else { if (md == 3) { xl = in5; xr = in6; } else { xl = in2; xr = in2; } }
+
+// ---- EXCITE: what drives the processor ---------------------------------------------------
+mono = (xl + xr) * 0.5;
+ssg = ssg + 0.002 * (dbtoa(sense) - ssg);
+sg = ssg;
+a = abs(mono) * sg;
+pk = a > pk ? a : pk * (1 - adapt(0.001));   // peak follower, ~30 ms release
+env_ex = clamp(pk, 0, 1) * 32767;
+raw_ex = clamp(mono * sg, -1, 1) * 32767;
+GATE = 20479;                                  // a "5 V" gate
+// Sync: pulses locked to Live's beats (in3 = phasor~ 4n)
+b = in3;
+if (b < lastb - 0.5) bcount = bcount + 1;
+running = abs(b - lastb) > 0;
+lastb = b;
+ri = floor(ratioi + 0.5);
+r = 1;
+if (ri == 0) r = 0.25; else if (ri == 1) r = 0.5; else if (ri == 2) r = 1; else if (ri == 3) r = 2;
+else if (ri == 4) r = 3; else if (ri == 5) r = 4; else if (ri == 6) r = 6; else if (ri == 7) r = 8;
+else if (ri == 8) r = 12; else r = 16;
+sph = wrap((bcount + b) * r, 0, 1);
+sync_g = (running && sph < 0.5) ? GATE : 0;
+src = floor(source + 0.5);
+ex = 0;
+// Side: the same as Input, but measured on the sidechain (another track, via live.routing)
+sa = abs(in4) * sg;
+spk = sa > spk ? sa : spk * (1 - adapt(0.001));
+side_env = clamp(spk, 0, 1) * 32767;
+side_raw = clamp(in4 * sg, -1, 1) * 32767;
+if (src == 0) {
+	if (fn == 2) ex = raw_ex;        // Follow analyses the audio itself
+	else if (fn == 3) ex = 0;        // Comp: no sidechain, meters its own input
+	else ex = env_ex;
+} else if (src == 3) {
+	if (fn == 2 || fn == 3) ex = side_raw;   // Follow analyses, Comp detects on the sidechain
+	else ex = side_env;
+} else if (src == 2) {
+	ex = sync_g;
+}
+if (trig > 0.5) ex = GATE;           // the Trig button works with every source
+aud = clamp(mono, -1, 1) * 32767;
+
+// ---- function change: reset the processor (Processor::set_function -> Init) ---------------
+if (fn != lastfunc) {
+	egate = 0; eseg = 2; ephase = 0; estart = 0; evalue = 0; erm = 0; egl = 0;
+	vs0 = 0; vs1 = 0; vs2 = 0; vs3 = 0; vex = 0; vgate = 0;
+	hpk = 0; hlev = 0; hgate = 0; hrise = 0;
+	al_lp = 0; al_bp = 0; am_lp = 0; am_bp = 0; cen = 0;
+	for (i = 0; i < 3; i += 1) { for (j = 0; j < 5; j += 1) { poke(fol, 0, i, j); } }
+	cdet = 0; sdet = 0;
+	lx = 0.1; ly = 0; lz = 0;
+	lastfunc = fn;
+}
+
+// ComputeAmountOffset(mod) -> target frequency amount / offset
+tfa = 0; tfo = 0;
+if (p1 < 32768) {
+	w = 32767 - p1;
+	w = floor(w * w / 32768);
+	tfa = (32767 - w) * 2;
+	tfo = 0;
+} else {
+	tfa = 65535 - (p1 - 32768) * 2;
+	tfo = (p1 - 32768) * 2;
+}
+
+gain = 0;          // module gain code (linear: 32767 = unity)
+freq = 65535;      // module frequency code
+gexp = 0;          // compressor: exponential gain in log2 * 65536 units
+isexp = 0;
+gr = 0;
+
+if (fn == 0) {
+	// ================= ENVELOPE (alt: AR) =================
+	fa = fa + (tfa - fa) * S8;
+	fo = fo + (tfo - fo) * S8;
+	// ComputeAttackDecay(shape)
+	at = 0; dt = 0;
+	if (lk) { at = g0; dt = g2; }
+	else if (p0 < 32768) { at = 0; dt = 13 * floor(p0 / 8) + 12288; }
+	else if (p0 < 49152) { at = (p0 - 32768) * 2; dt = 65535 - floor((p0 - 32768) / 2) * 3; }
+	else { at = 32768 - floor((p0 - 49152) / 4) * 5; dt = 65535 - floor((p0 - 32768) / 2) * 3; }
+	trg = 0;
+	if (egate < 0.5) {
+		if (ex > TH) { trg = 1; egate = 1; }
+	} else {
+		if (ex < TH / 2) egate = 0;
+		else egl = egl + (ex - egl) * S8;
+	}
+	if (trg) {
+		estart = eseg >= 2 ? 0 : evalue;
+		eseg = 0; ephase = 0;
+	} else if (ephase >= 1 && eseg < 2) {
+		estart = eseg == 0 ? 32767 : 0;
+		eseg = eseg + 1; ephase = 0;
+	}
+	done = eseg >= 2;
+	sustained = al && eseg == 1 && egate > 0.5;
+	inc = 0;
+	if (!(sustained || done)) inc = 1 / (segtime(eseg == 0 ? at : dt) * samplerate);
+	erm = erm + ((ex > TH ? ex : 0) - erm) * adapt(1 / 4096);
+	inc = inc * (1 + erm / 16384);
+	a0 = estart;
+	b0 = eseg == 0 ? 32767 : 0;
+	ph = min(ephase, 1);
+	t = ph;
+	if (eseg == 1 && !al) t = (1 - exp(-4 * ph)) / (1 - exp(-4));
+	evalue = done ? 0 : a0 + (b0 - a0) * t;
+	ephase = ephase + inc;
+	v = evalue;
+	c = 32767 - (32767 - v) * (32767 - v) / 32768;
+	c = 32767 - (32767 - c) * (32767 - c) / 32768;
+	sc = v + (c - v) * egl / 32768;
+	sc = sc * (28672 + egl / 8) / 32768;
+	gain = sc * 32896 / 32768;
+	freq = fo + sc * fa / 32768;
+} else if (fn == 1 && vchar > 0.5) {
+	// ================= HALF-LIFE (alt: plucked) =================
+	hs = hhalf * 0.001 * samplerate;
+	kh = 1 - exp(-0.693147 / hs);                             // the level halves in Half
+	ka = 1 - exp(-2.302585 / (hatt * 0.001 * samplerate));    // 90 % in Attack
+	// own peak follower: faster than Half, so the decay heard is the one of Half
+	hin = src == 0 ? a : (src == 3 ? sa : 0);
+	kp = 1 - exp(-0.693147 / min(hs * 0.5, 0.022 * samplerate));
+	hpk = hin > hpk ? hin : hpk * (1 - kp);
+	lv = (src == 0 || src == 3) ? hpk * 32767 : ex;
+	if (trig > 0.5) { lv = GATE; }
+	htg = clamp(lv / GATE, 0, 1);
+	if (al) {
+		// plucked: every trigger rises to the top in Attack, then falls even if the gate is held
+		if (hgate < 0.5) {
+			if (lv > TH) { hgate = 1; hrise = 1; }
+		} else if (lv < TH / 2) { hgate = 0; }
+		if (hrise > 0.5) {
+			hlev = hlev + (1.111111 - hlev) * ka;
+			if (hlev >= 1) { hlev = 1; hrise = 0; }
+		} else {
+			hlev = hlev - hlev * kh;
+		}
+	} else {
+		hlev = hlev + (htg - hlev) * (htg > hlev ? ka : kh);
+	}
+	fa = fa + (tfa - fa) * S8;
+	fo = fo + (tfo - fo) * S8;
+	gain = hlev * 32767;
+	// every halving closes the filter by one octave (freq: 10 octaves), scaled by Mod
+	freq = fo + fa * max(0, 1 + log2(max(hlev, 0.0001)) * 0.1);
+} else if (fn == 1) {
+	// ================= VACTROL (alt: plucked) =================
+	at = 0; dt = 0; sh = p0;
+	if (lk) { at = 128 + floor(g0 / 256); dt = 128 + floor(g2 * 355 / 65536); }
+	else if (sh < 32768) { at = 128; dt = 227 + floor(sh * 196 / 32768); }
+	else if (sh < 49512) { sh = sh - 32768; at = 128 + floor(sh * 227 / 32768); dt = 423 - floor(89 * sh / 32768); }
+	else { sh = sh - 49512; at = 355 - floor(sh / 128); dt = 384 - floor(128 * sh / 32768); }
+	ac = lpc(at); fac = lpc(at - 128); dc = lpc(dt); fdc = lpc(dt - 128);
+	if (al) fac = min(fac * 16, 1); else dc = dc * 0.5;
+	rt = min(8192, min(65535 - tfo, tfa));
+	tfo2 = tfo + rt; tfa2 = tfa - rt;
+	fa = fa + (tfa2 - fa) * S8;
+	fo = fo + (tfo2 - fo) * S8;
+	ev = max(ex, 0);
+	if (al) {
+		if (vgate < 0.5) {
+			if (ev > TH) { vgate = 1; vs0 = 32767; vs1 = 32767; }
+		} else if (ev < TH / 2) vgate = 0;
+		vs0 = vs0 - vs0 * fdc;
+		vs1 = vs1 - vs1 * dc;
+		err = vs0 - vs2;
+		vs2 = vs2 + err * (err > 0 ? fac : fdc);
+		err = vs1 - vs3;
+		cc = err > 0 ? fac : dc;
+		cc = min(cc * 0.5 + cc * abs(err) / 32768, 1);
+		vs3 = vs3 + err * cc;
+		gain = 32896 * gomp(vs3 * 0.75 / 65536) * 32767 / 32768;
+		freq = fo + fa * vs2 / 32768;
+	} else {
+		err = ev - vex;
+		vex = vex + err * (err > 0 ? adapt(0.5) : min(dc * 2, 1));
+		inp = fo + fa / 2;
+		inp = (65535 + inp) / 2;
+		inp = inp * vex / 65536;
+		vs3 = vs3 + (inp - vs3) * adapt(0.031654);
+		err = inp - vs0;
+		cc = 0;
+		if (err > 0) {
+			if (vs1 > 0) { cc = ac; cc = cc + cc * (255 - floor(vs2 / 128)) / 64; }
+			else cc = fac;
+		} else {
+			cc = vs1 < 0 ? dc : fdc;
+		}
+		cc = clamp(cc, 0, 1);
+		vs0 = vs0 + err * cc;
+		vs1 = vs1 + (err - vs1) * cc;
+		sens = vs0 > 4096 ? 32768 : vs0 * 8;
+		err = sens - vs2;
+		vs2 = vs2 + err * (err > 0 ? adapt(0.0000643) : adapt(0.000000536));
+		idx = clamp(vs0 * 32768 + 2 * vs3 * vs1, 0, 1073741823);
+		amp = idx < 536870912 ? gomp(idx / 536870912) * 32767 : 32767;
+		cut = min(idx / 16384, 32767);
+		cut = cut * cut / 32768;
+		gain = 32896 * amp / 32768;
+		freq = fo + fa * cut / 32768;
+	}
+} else if (fn == 2) {
+	// ================= FOLLOWER (alt: filter only, follows the spectral centroid) =================
+	fa = fa + (tfa - fa) * S8;
+	fo = fo + (tfo - fo) * S8;
+	at = 0; dt = 0;
+	if (lk) { at = floor(g0 / 256); dt = 128 + floor(g2 / 256); }
+	else if (p0 < 32768) { at = floor(p0 * 39 / 32768); dt = 128 + floor(p0 * 128 / 32768); }
+	else { s2 = p0 - 32768; at = 39 + floor(s2 * 128 / 32768); dt = 256 + floor(s2 * 39 / 32768); }
+	// analysis filters: Chamberlin SVF at 110 Hz and 587 Hz, no resonance (damp 2)
+	fl = 2 * sin(PI * min(110 / samplerate, 0.125));
+	fm = 2 * sin(PI * min(587.33 / samplerate, 0.125));
+	notch = ex - al_bp * 2;
+	al_lp = clamp(al_lp + fl * al_bp, -32768, 32767);
+	ahp = clamp(notch - al_lp, -32768, 32767);
+	al_bp = clamp(al_bp + fl * ahp, -32768, 32767);
+	notch = ahp - am_bp * 2;
+	am_lp = clamp(am_lp + fm * am_bp, -32768, 32767);
+	mhp = clamp(notch - am_lp, -32768, 32767);
+	am_bp = clamp(am_bp + fm * mhp, -32768, 32767);
+	envl = 0; cnum = 0; cden = 0;
+	for (i = 0; i < 3; i += 1) {
+		ch = i == 0 ? al_lp : (i == 1 ? am_lp : mhp);
+		en = ch * ch;
+		e0 = peek(fol, i, 0); e1 = peek(fol, i, 1); fw = peek(fol, i, 2); flp = peek(fol, i, 3); sp = peek(fol, i, 4);
+		if (e0 < e1 && e1 < en && en > fw) fw = en;
+		if (e0 <= e1 && e1 >= en) fw = e1;
+		e0 = e1; e1 = en;
+		acf = lpc(at + (i == 0 ? 39 : (i == 1 ? 19 : 0)));
+		dcf = lpc(dt + (i == 0 ? 39 : (i == 1 ? 19 : 99)));
+		err = fw - flp;
+		flp = flp + err * (err > 0 ? acf : dcf);
+		envl = envl + flp / 8192;
+		if (al) sp = sp + (flp - sp) * adapt(1 / 64);
+		else sp = sp + (fw - sp) * adapt(1 / 1024);
+		cnum = cnum + i * sp / 131072;
+		cden = cden + sp / 65536;
+		poke(fol, e0, i, 0); poke(fol, e1, i, 1); poke(fol, fw, i, 2); poke(fol, flp, i, 3); poke(fol, sp, i, 4);
+	}
+	envl = clamp(envl, 0, 65535);
+	gmod = sqrt(envl / 65536) * 32767.5;
+	centroid = cnum * 32768 / (cden + 1);
+	if (gmod > 4096) cen = centroid;
+	else if (gmod > 2048) cen = cen + (centroid - cen) * S8;
+	gain = gmod * 32767 / 32768;
+	freq = fo + cen * fa / 32768;
+	if (al) { gain = freq; freq = 65535; }
+} else if (fn == 3) {
+	// ================= COMPRESSOR (alt: soft knee, slower attack) =================
+	at = al ? 40 : 1;
+	dt = al ? 236 : 279;
+	cth = p0; cam = p1;
+	if (lk) { at = floor(g0 * 355 / 65536); dt = 227 + floor(g2 / 256); cth = g1; cam = g3; }
+	ac = lpc(at); dc = lpc(dt);
+	thr = (-1280 + 5 * floor(cth / 256)) * 256;
+	ratio = 256; makeup = 0; instant = 0;
+	if (cam < 32768) {
+		t = floor((32767 - cam) / 128) / 256;
+		ratio = floor(256 / (24 * t * t + 1));
+		makeup = 0;
+	} else {
+		a2 = cam - 32768;
+		makeup = a2 * 853 / 128;
+		knee = thr + makeup;
+		if (knee >= 0) { makeup = -thr; knee = 0; }
+		if (knee > -4096) { ratio = 0; instant = 1; }
+		else ratio = knee / (thr / 256);
+	}
+	en = ex * ex;
+	err = en - sdet;
+	sdet = err > 0 ? sdet + err : sdet + err * adapt(0.0000066);
+	if (sdet < 1048576) en = aud * aud;
+	err = en - cdet;
+	if (err > 0) cdet = instant ? cdet + err : cdet + err * ac;
+	else cdet = cdet + err * dc;
+	lev = 32768 * log2(max(cdet, 1)) - 15 * 65536;
+	pos = lev - thr;
+	att = 0;
+	if (pos > 0) {
+		att = pos - pos * ratio / 256;
+		if (att < 65535 && al) {
+			sk = pow(att / 65536, 3) * 65535;
+			att = att + (sk - att) * (65535 - att) / 65536;
+		}
+	}
+	gexp = -att + makeup;
+	isexp = 1;
+	gr = att / 65536 * 6.02;
+	freq = 65535;
+} else if (fn == 4) {
+	// ================= FILTER CONTROLLER (VCA open, EXCITE moves the filter) =================
+	am = p1 - 32768;
+	am = am * am / 32768;
+	tfa4 = p1 < 32768 ? -am : am;
+	fa = fa + (tfa4 - fa) * S8;
+	fo = fo + (p0 - fo) * S8;
+	freq = clamp(fo + ex * fa / 16384, 0, 65535);
+	gain = 32767;    // the module writes gain 0 here; in this port the VCA stays at unity
+} else {
+	// ================= LORENZ (chaotic modulation) =================
+	vcf_t = min(65535 - p1, 32767);
+	vca_t = min(p1, 32767);
+	lvcf = lvcf + (vcf_t - lvcf) * S8;
+	lvca = lvca + (vca_t - lvca) * S8;
+	lrate = clamp(floor(p0 / 256) + floor(ex / 256), 0, 256);
+	dtl = 0.02 * pow(2, (lrate / 256 - 1) * 16.5) * 31089 / samplerate;
+	nx = lx + dtl * (10 * (ly - lx));
+	ny = ly + dtl * (lx * (28 - lz) - ly);
+	nz = lz + dtl * (lx * ly - 8 / 3 * lz);
+	lx = nx; ly = ny; lz = nz;
+	zs = lz * 1024;
+	xs = lx * 1024 + 32768;
+	gain = zs * lvca / 32768;
+	freq = 65535 + (xs - 65535) * lvcf / 32768;
+}
+
+// ---- analog section: VCA + 2-pole low-pass -------------------------------------------------
+g = isexp ? pow(2, gexp / 65536) : clamp(gain, 0, 65535) / 32767;
+fq = clamp(freq, 0, 65535) / 65535;
+fc = min(20 * pow(2, 10 * fq), samplerate * 0.45);
+gg = tan(PI * fc / samplerate);
+k = 1 / 0.75;
+a1 = 1 / (1 + gg * (gg + k));
+a2 = gg * a1;
+a3 = gg * a2;
+v3 = xl - f2l;
+v1 = a1 * f1l + a2 * v3;
+v2 = f2l + a2 * f1l + a3 * v3;
+f1l = 2 * v1 - f1l;
+f2l = 2 * v2 - f2l;
+yl = v2;
+v3 = xr - f2r;
+v1 = a1 * f1r + a2 * v3;
+v2 = f2r + a2 * f1r + a3 * v3;
+f1r = 2 * v1 - f1r;
+f2r = 2 * v2 - f2r;
+yr = v2;
+wl = yl * g;
+wr = yr * g;
+if (!r1) {
+	out1 = wl;
+	out2 = wr;
+} else {
+	// final routing: Single/Linked = channel 1 alone, L/R = ch 1 left + ch 2 right, Series = ch 1 then ch 2
+	fl2 = in5; fr2 = in6;
+	if (md == 2) { fl2 = in5; fr2 = wl; }
+	else if (md == 3) { fl2 = wl; fr2 = wr; }
+	sdw = sdw + 0.002 * (drywet - sdw);
+	slev = slev + 0.002 * (level - slev);
+	out1 = (in1 * (1 - sdw) + fl2 * sdw) * slev;
+	out2 = (in2 * (1 - sdw) + fr2 * sdw) * slev;
+}
+out3 = g;
+out4 = fq;
+out5 = gr;

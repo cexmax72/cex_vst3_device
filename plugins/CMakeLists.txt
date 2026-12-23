@@ -17,3 +17,6 @@ endfunction()
 cex_plugin(CexGrainDelay "Cex GrainDelay" CxGd FALSE
     SOURCES graindelay/Processor.cpp graindelay/Editor.cpp
     CLAP_FEATURES audio-effect delay granular stereo VST3_CATEGORIES Fx Delay)
+cex_plugin(CexDynamics "Cex Dynamics" CxDy FALSE
+    SOURCES dynamics/Processor.cpp dynamics/Editor.cpp
+    CLAP_FEATURES audio-effect compressor filter stereo VST3_CATEGORIES Fx Dynamics)

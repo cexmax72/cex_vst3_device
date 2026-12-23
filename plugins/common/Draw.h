@@ -34,6 +34,14 @@ inline juce::Font narrow(float px, float spacing = 0.0f)
 	if (spacing != 0.0f) f.setExtraKerningFactor(spacing / f.getHeight());
 	return f;
 }
+// il carattere delle targhe tecniche (Windows 10 e 11)
+inline juce::Font bahn(float px, bool bold = false, float spacing = 0.0f)
+{
+	static const juce::String face = juce::Font::findAllTypefaceNames().contains("Bahnschrift") ? "Bahnschrift" : "Segoe UI";
+	juce::Font f(juce::FontOptions().withName(face).withStyle(bold ? "SemiBold" : "Regular").withPointHeight(px));
+	if (spacing != 0.0f) f.setExtraKerningFactor(spacing / f.getHeight());
+	return f;
+}
 inline juce::Font serifItalic(float px)
 {
 	static const juce::String face = juce::Font::findAllTypefaceNames().contains("Georgia") ? "Georgia" : juce::Font::getDefaultSerifFontName();

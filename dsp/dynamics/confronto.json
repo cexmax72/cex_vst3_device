@@ -1,0 +1,20 @@
+{ "engine": "dynamics.genexpr", "sr": 44100, "seconds": 5, "outs": 5,
+  "inputs": {"in1":"peek(cmpsrc, cmpn, 0)","in2":"peek(cmpsrc, cmpn, 1)","in3":"wrap(cmpn * 2.137 / samplerate, 0, 1)","in4":"(peek(cmpsrc, cmpn, 1) * 0.8)","in5":"(peek(cmpsrc, cmpn, 0) * 0.6)","in6":"(peek(cmpsrc, cmpn, 1) * 0.6)"},
+  "cases": [
+    {"name":"Env","set":{"func":0,"shape":0.42,"modp":0.36}},
+    {"name":"Env Alt, Sync","set":{"func":0,"alt":1,"source":2,"ratioi":5,"shape":0.65,"modp":0.7}},
+    {"name":"Vactrol","set":{"func":1,"shape":0.6,"modp":0.3}},
+    {"name":"Vactrol Alt","set":{"func":1,"alt":1,"shape":0.3,"modp":0.45}},
+    {"name":"Half-life","set":{"func":1,"vchar":1,"hatt":5,"hhalf":90,"modp":0.4}},
+    {"name":"Half-life Alt, Side","set":{"func":1,"vchar":1,"alt":1,"source":3,"sense":12,"hatt":20,"hhalf":200}},
+    {"name":"Follow","set":{"func":2,"shape":0.4,"modp":0.35,"sense":6}},
+    {"name":"Follow Alt","set":{"func":2,"alt":1,"shape":0.6,"modp":0.6}},
+    {"name":"Comp","set":{"func":3,"shape":0.3,"modp":0.1}},
+    {"name":"Comp Alt, makeup, Side","set":{"func":3,"alt":1,"source":3,"shape":0.4,"modp":0.8}},
+    {"name":"Filter","set":{"func":4,"shape":0.4,"modp":0.8}},
+    {"name":"Canale 2, Series","set":{"role":1,"mode":3,"sense":12,"func":0,"shape":0.4,"modp":0.4}},
+    {"name":"Lorenz (caotico: fino a 1,9 s)","until":1.9,"set":{"func":5,"shape":0.6,"modp":0.5}},
+    {"name":"Linked, Env","set":{"func":0,"mode":1,"shape":0.3,"sh2":0.7}},
+    {"name":"Linked, Comp","set":{"func":3,"mode":1,"shape":0.3,"modp":0.3,"sh2":0.5,"md2":0.2}},
+    {"name":"Canale 2, L/R","set":{"role":1,"mode":2,"func":4,"shape":0.5,"modp":0.7,"drywet":0.8,"level":0.7}}
+  ] }

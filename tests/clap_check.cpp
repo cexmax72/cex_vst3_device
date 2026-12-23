@@ -42,7 +42,7 @@ int main(int, char** a)
     const uint32_t N = 512; const double sr = 48000; OK(p->activate(p, sr, 32, N), "activate"); OK(p->start_processing(p), "start");
     std::vector<std::vector<float>> mem; std::vector<std::vector<float*>> ptr; std::vector<clap_audio_buffer_t> in, out;
     mem.reserve(64); ptr.reserve(16);
-    auto mk = [&](bool isIn, uint32_t n, std::vector<clap_audio_buffer_t>& v) { for (uint32_t i = 0; i < n; ++i) { clap_audio_port_info_t inf {}; ap->get(p, i, isIn, &inf); ptr.emplace_back(); for (uint32_t c = 0; c < inf.channel_count; ++c) { mem.emplace_back(N, isIn ? 0.25f : 0.0f); ptr.back().push_back(mem.back().data()); } v.push_back({ ptr.back().data(), nullptr, inf.channel_count, 0, 0 }); } };
+    auto mk = [&](bool isIn, uint32_t n, std::vector<clap_audio_buffer_t>& v) { for (uint32_t i = 0; i < n; ++i) { clap_audio_port_info_t inf {}; ap->get(p, i, isIn, &inf); ptr.emplace_back(); for (uint32_t c = 0; c < inf.channel_count; ++c) { mem.emplace_back(N, isIn ? 0.8f : 0.0f); ptr.back().push_back(mem.back().data()); } v.push_back({ ptr.back().data(), nullptr, inf.channel_count, 0, 0 }); } };
     mk(true, ni, in); mk(false, no, out);
     Out o; Ev ev; float peak = 0; const int blocks = (int) (2 * sr / N);
     for (int b = 0; b < blocks; ++b) {

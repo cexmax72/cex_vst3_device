@@ -5,6 +5,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | Dove | Fonte | Licenza |
 |---|---|---|
 | `dsp/graindelay` | algoritmi di `beads/dsp`, [pichenettes/eurorack](https://github.com/pichenettes/eurorack), Copyright 2017 Emilie Gillet | MIT, testo sotto |
+| `dsp/dynamics` | algoritmi di `streams`, stesso repository, Copyright 2014 Emilie Gillet | MIT, testo sotto |
 | `libs/clap-juce-extensions`, CLAP | [free-audio](https://github.com/free-audio) | MIT |
 | JUCE | [juce-framework](https://github.com/juce-framework/JUCE) | usato con AGPLv3 |
 
@@ -12,7 +13,7 @@ Questo non è un prodotto Mutable Instruments.
 
 ## MIT
 
-Copyright 2017 Emilie Gillet.
+Copyright 2014, 2017 Emilie Gillet.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
