@@ -6,6 +6,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 |---|---|---|
 | `dsp/graindelay` | algoritmi di `beads/dsp`, [pichenettes/eurorack](https://github.com/pichenettes/eurorack), Copyright 2017 Emilie Gillet | MIT, testo sotto |
 | `dsp/dynamics` | algoritmi di `streams`, stesso repository, Copyright 2014 Emilie Gillet | MIT, testo sotto |
+| `dsp/filter/Ripples.h` | emulazione per VCV Rack di Tyler Coy (Alright Devices), Copyright 2020; scala dei livelli dal port per Max di [Volker Böhm](https://vboehm.net), Copyright 2020 | GNU GPL v3 o successiva; versione modificata nel 2026 |
 | `libs/clap-juce-extensions`, CLAP | [free-audio](https://github.com/free-audio) | MIT |
 | JUCE | [juce-framework](https://github.com/juce-framework/JUCE) | usato con AGPLv3 |
 

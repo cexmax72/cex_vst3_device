@@ -2,15 +2,17 @@
 
 Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https://github.com/cexmax72/cex_m4l_device), per usarli in Bitwig Studio e in Ableton Live senza Max.
 
-**Stato (23/12/2026):** 2 plug-in costruiti su 28. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
+**Stato (23/12/2026):** 3 plug-in costruiti su 28. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
 
 | Plug-in | Tipo | Stato |
 |---|---|---|
 | [Cex GrainDelay](docs/GrainDelay.md) | effetto | costruito, da provare in Live e Bitwig |
 | [Cex Dynamics](docs/Dynamics.md) | effetto | costruito, da provare in Live e Bitwig |
+| [Cex Filter](docs/Filter.md) | effetto | costruito, da provare in Live e Bitwig |
 
 ![Cex GrainDelay](docs/img/GrainDelay_grain.png)
 ![Cex Dynamics](docs/img/Dynamics_env.png)
+![Cex Filter](docs/img/Filter_lp4.png)
 
 - [Roadmap](docs/ROADMAP.md): fasi, funzioni disponibili nei due formati, licenze
 - [Crediti e licenze](docs/CREDITI.md)
@@ -22,7 +24,7 @@ Servono CMake, Ninja e Visual Studio Build Tools 2022, dopo `git submodule updat
 
 ```
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP
+cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP
 ```
 
 ## Licenza

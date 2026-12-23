@@ -20,3 +20,7 @@ cex_plugin(CexGrainDelay "Cex GrainDelay" CxGd FALSE
 cex_plugin(CexDynamics "Cex Dynamics" CxDy FALSE
     SOURCES dynamics/Processor.cpp dynamics/Editor.cpp
     CLAP_FEATURES audio-effect compressor filter stereo VST3_CATEGORIES Fx Dynamics)
+cex_plugin(CexFilter "Cex Filter" CxFl FALSE
+    SOURCES filter/Processor.cpp filter/Editor.cpp
+    CLAP_FEATURES audio-effect filter stereo VST3_CATEGORIES Fx Filter)
+target_link_libraries(CexFilter PRIVATE juce::juce_dsp)

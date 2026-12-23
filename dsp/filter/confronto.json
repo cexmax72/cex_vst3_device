@@ -1,0 +1,44 @@
+{
+ "engine": "moog.genexpr",
+ "sr": 44100,
+ "seconds": 4,
+ "outs": 2,
+ "inputs": {
+  "in1": "(peek(cmpsrc, cmpn, 0) * 2)",
+  "in2": "(peek(cmpsrc, cmpn, 1) * 4)",
+  "in3": "(peek(cmpsrc, cmpn, 0) * 3)"
+ },
+ "replace": [
+  [
+   "out1 = y4 * 0.8;",
+   "out1 = y4 * 0.8;\nout2 = y2;"
+  ]
+ ],
+ "cases": [
+  {
+   "name": "partenza",
+   "set": {}
+  },
+  {
+   "name": "Res alta, 300 Hz",
+   "set": {
+    "freq": 300,
+    "res": 0.93
+   }
+  },
+  {
+   "name": "oscillazione",
+   "set": {
+    "freq": 800,
+    "res": 1
+   }
+  },
+  {
+   "name": "aperto",
+   "set": {
+    "freq": 9000,
+    "res": 0.1
+   }
+  }
+ ]
+}

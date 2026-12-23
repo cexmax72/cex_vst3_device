@@ -1,0 +1,47 @@
+// cex_audio_Filter - "Moog" mode: 4-pole transistor-ladder low-pass in gen~, one channel.
+// Structure: four trapezoidal (zero-delay) one-poles with the global feedback solved in the
+// same sample (Wakefield & Taylor, "Generating Sound & Organizing Time", ch. 6; Zavalishin,
+// "The Art of VA Filter Design"). From the Csound moogvcf (Stilson & Smith, CCRMA, ported to Max
+// by Eric Lyon, "Designing Audio Objects for Max/MSP and Pd", ch. 12): the inverted resonance
+// feedback and a saturating nonlinearity in the loop.
+//
+// in1: audio (after Drive)   in2: cutoff modulation in octaves (LFO, envelope, spread)
+// in3: resonance modulation in "volts" like vb.mi.rppls~ (4.3 = the whole knob)
+// out1: audio
+
+Param freq(1200, min=10, max=22000);   // cutoff knob, Hz
+Param res(0.3, min=0, max=1);          // resonance knob
+
+History s1(0);
+History s2(0);
+History s3(0);
+History s4(0);
+History fsm(1200);
+History rsm(0.3);
+
+// smooth the knobs (about 5 ms) so moving them does not click
+sk = 1 - exp(-1 / (0.005 * samplerate));
+fsm = fsm + (freq - fsm) * sk;
+rsm = rsm + (res - rsm) * sk;
+
+fc = clamp(fsm * pow(2, in2), 10, samplerate * 0.45);
+r = clamp(rsm + in3 / 4.3, 0, 1.05);
+k = r * 4.2;                            // 4 = edge of self-oscillation: it starts near the top of the knob
+
+g = tan(PI * fc / samplerate);
+G = g / (1 + g);
+// prediction of the output from the stage states (linear zero-delay solution)
+S = G * G * G * s1 + G * G * s2 + G * s3 + s4;
+G4 = G * G * G * G;
+x = in1 * (1 + 0.35 * k);               // partial bass compensation when the resonance rises
+y4p = (G4 * x + S * (1 - G)) / (1 + k * G4);
+u = x - k * y4p;
+u = 3 * tanh(u / 3);                    // the ladder's saturation, with headroom (keeps self-oscillation bounded)
+
+// four trapezoidal one-poles
+v = (u - s1) * G;  y1 = v + s1;  s1 = y1 + v;
+v = (y1 - s2) * G; y2 = v + s2;  s2 = y2 + v;
+v = (y2 - s3) * G; y3 = v + s3;  s3 = y3 + v;
+v = (y3 - s4) * G; y4 = v + s4;  s4 = y4 + v;
+
+out1 = y4 * 0.8;                        // about the level of the Ripples modes
