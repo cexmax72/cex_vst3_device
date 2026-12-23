@@ -58,7 +58,7 @@ void DynamicsProcessor::prepareToPlay(double sr, int)
 	engine[0].set(E::p_role, 0); engine[1].set(E::p_role, 1);
 	binLen = juce::jmax(1, (int) (sr * historySeconds / numBins)); binCount = 0; binPeak = {}; histPos = 0;
 	for (auto& c : hist) for (auto& q : c) for (auto& v : q) v = 0.0f;
-	trigSeen = trigClicks.load(); trigHold = 0; meterIn = 0;
+	trigSeen = trigClicks.load(); trigHold = 0; meterIn = 0; meterOut = 0; binIn = 0;
 }
 
 void DynamicsProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiBuffer& midi)
@@ -89,7 +89,7 @@ void DynamicsProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiBu
 	// i canali della sidechain possono coincidere con quelli di uscita: si legge tutto prima di scrivere
 	const float* s0 = scCh > 0 ? buf.getReadPointer(inCh) : nullptr; const float* s1 = scCh > 1 ? buf.getReadPointer(inCh + 1) : s0;
 	float* L = buf.getWritePointer(0); float* R = buf.getNumChannels() > 1 ? buf.getWritePointer(1) : nullptr;
-	double i1[6], i2[6], o1[5] {}, o2[5] {}; float pk = 0;
+	double i1[6], i2[6], o1[5] {}, o2[5] {}; float pk = 0, po = 0;
 	for (int i = 0; i < n; ++i) {
 		const double l = L[i], r = R != nullptr && inCh > 1 ? R[i] : L[i], fl = std::floor(beat), fr = beat - fl, sc = s0 != nullptr ? 0.5 * ((double) s0[i] + s1[i]) : 0.0;
 		// il conto dei battiti segue la posizione nel brano: Ratio 1/1 e 1/2 restano agganciati anche dopo un salto
@@ -101,23 +101,26 @@ void DynamicsProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiBu
 		i2[0] = l; i2[1] = r; i2[2] = fr; i2[3] = sc; i2[4] = o1[0]; i2[5] = o1[1]; const double ql = b.m_f2l, qr = b.m_f2r; b.tick(i2, o2);
 		L[i] = (float) o2[0]; if (R != nullptr) R[i] = (float) o2[1];
 		pk = juce::jmax(pk, (float) std::abs(l), (float) std::abs(r));
+		po = juce::jmax(po, (float) std::abs(o2[0]), (float) std::abs(o2[1])); binIn = juce::jmax(binIn, (float) std::abs(l), (float) std::abs(r));
 		binPeak[0] = juce::jmax(binPeak[0], (float) std::abs(o1[0]), (float) std::abs(o1[1]));
 		binPeak[1] = juce::jmax(binPeak[1], (float) std::abs((ql + b.m_f2l) * 0.5 * o2[2]), (float) std::abs((qr + b.m_f2r) * 0.5 * o2[2]));
 		if (++binCount >= binLen) {
 			binCount = 0; const int w = (histPos.load(std::memory_order_relaxed) + 1) % numBins;
-			for (size_t c = 0; c < 2; ++c) { hist[c][(size_t) w][0].store((float) (c ? o2[3] : o1[3]), std::memory_order_relaxed); hist[c][(size_t) w][1].store(binPeak[c], std::memory_order_relaxed); }
-			binPeak = {}; histPos.store(w, std::memory_order_release);
+			for (size_t c = 0; c < 2; ++c) { hist[c][(size_t) w][0].store((float) (c ? o2[3] : o1[3]), std::memory_order_relaxed); hist[c][(size_t) w][1].store(binPeak[c], std::memory_order_relaxed); hist[c][(size_t) w][2].store((float) (c ? o2[2] : o1[2]), std::memory_order_relaxed); hist[c][(size_t) w][3].store(binIn, std::memory_order_relaxed); }
+			binPeak = {}; binIn = 0; histPos.store(w, std::memory_order_release);
 		}
 	}
 	for (int c = 2; c < buf.getNumChannels(); ++c) buf.clear(c, 0, n);
 	for (int k = 0; k < 3; ++k) { now[0][(size_t) k].store((float) o1[2 + k], std::memory_order_relaxed); now[1][(size_t) k].store((float) o2[2 + k], std::memory_order_relaxed); }
+	for (size_t c = 0; c < 2; ++c) { now[c][3].store((float) engine[c].m_lx, std::memory_order_relaxed); now[c][4].store((float) engine[c].m_lz, std::memory_order_relaxed); }
+	meterOut.store(juce::jmax(po, meterOut.load(std::memory_order_relaxed) * std::exp(-(float) n / (float) (0.12 * rate))), std::memory_order_relaxed);
 	meterIn.store(juce::jmax(pk, meterIn.load(std::memory_order_relaxed) * std::exp(-(float) n / (float) (0.12 * rate))), std::memory_order_relaxed);
 }
 
 DynamicsProcessor::Bin DynamicsProcessor::history(int c, int ago) const
 {
 	const auto& q = hist[(size_t) c][(size_t) ((histPos.load(std::memory_order_acquire) - ago + 2 * numBins) % numBins)];
-	return { q[0].load(std::memory_order_relaxed), q[1].load(std::memory_order_relaxed) };
+	return { q[0].load(std::memory_order_relaxed), q[1].load(std::memory_order_relaxed), q[2].load(std::memory_order_relaxed), q[3].load(std::memory_order_relaxed) };
 }
 
 void DynamicsProcessor::getStateInformation(juce::MemoryBlock& d)

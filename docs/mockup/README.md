@@ -4,8 +4,9 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 
 | Plug-in | Ipotesi | Scelta |
 |---|---|---|
-| `Cex GrainDelay` | Orbit, Herbarium, Tape Machine ([pagina interattiva](GrainDelay_mockup.html), da scaricare e aprire nel browser) | **Tape Machine** (23/12/2026) |
-| `Cex Dynamics` | Floodgate, Abyss, Optical Bench ([pagina interattiva](Dynamics_mockup.html), da scaricare e aprire nel browser) | **Optical Bench** (23/12/2026) |
+| `Cex GrainDelay` | Orbit, Herbarium, Tape Machine ([pagina interattiva](GrainDelay_mockup.html), da scaricare e aprire nel browser) | **Test Instrument** ([mockup](GrainDelay_TestInstrument.html), 23/12/2026), al posto di Tape Machine |
+| `Cex Dynamics` | Floodgate, Abyss, Optical Bench ([pagina interattiva](Dynamics_mockup.html), da scaricare e aprire nel browser) | **Test Instrument** ([mockup](Dynamics_TestInstrument.html), 23/12/2026), al posto di Optical Bench |
 | `Cex Filter` | Analyzer, Signal Flow, Test Instrument ([pagina interattiva](Filter_mockup.html), da scaricare e aprire nel browser) | **Test Instrument** |
 
-![Tape Machine](GrainDelay_3_TapeMachine.png)
+![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
+![Cex Dynamics](Dynamics_4_TestInstrument.png)

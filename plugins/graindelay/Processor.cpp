@@ -89,11 +89,12 @@ void GrainDelayProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::Midi
 	float* L = buf.getWritePointer(0); float* R = buf.getNumChannels() > 1 ? buf.getWritePointer(1) : nullptr;
 	const bool frz = src[12]->load() > 0.5f;
 	const float* tl = tape[(size_t) active.load()].data(); const float* tr = tl + tapeLen;
-	double in[3], out[4]; float pk = 0, fb = 0;
+	double in[3], out[4]; float pk = 0, fb = 0, pin = 0;
 	for (int i = 0; i < n; ++i) {
 		if (! seedDown) { if (seedHold > 0) { engine.set(E::p_seed, --seedHold > (int) (0.03 * rate) ? 1.0 : 0.0); } }   // un tocco: 30 ms giu', 30 ms su
 		in[0] = L[i]; in[1] = R != nullptr && ! mono ? R[i] : L[i];
 		in[2] = beat - std::floor(beat); if (play) beat += inc;
+		pin = juce::jmax(pin, (float) std::abs(in[0]), (float) std::abs(in[1]));
 		const int w0 = (int) engine.m_w;
 		engine.tick(in, out);
 		if (! frz) {
@@ -110,26 +111,29 @@ void GrainDelayProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::Midi
 	frozenNow.store(frz, std::memory_order_release);
 
 	const float fall = std::exp(-(float) n / (float) (0.25 * rate));
-	meterOut = juce::jmax(pk, meterOut * fall); meterFb = juce::jmax(fb, meterFb * fall);
+	meterOut = juce::jmax(pk, meterOut * fall); meterFb = juce::jmax(fb, meterFb * fall); meterIn = juce::jmax(pin, meterIn * fall);
 
 	// fotografia per il pannello (seqlock: chi legge riprova se la trova a meta')
 	view.seq.fetch_add(1, std::memory_order_acq_rel);
 	int num = 0; const float md = (float) usable; const bool dm = engine.m_dtr > 0;
-	auto put = [&](float age, float lev, float len, float spd, float pan) { if (num < 40 && lev > 0.004f) { const float v[] { age, lev, len, spd, pan }; for (int k = 0; k < 5; ++k) view.f[(size_t) (num * 5 + k)].store(v[k], std::memory_order_relaxed); ++num; } };
+	auto put = [&](float age, float lev, float len, float spd, float pan, float ph) { if (num < 40 && lev > 0.004f) { const float v[] { age, lev, len, spd, pan, ph }; for (int k = 0; k < 6; ++k) view.f[(size_t) (num * 6 + k)].store(v[k], std::memory_order_relaxed); ++num; } };
 	if (dm) {
 		const double* d = engine.m_dtap.raw();
-		for (int t = 0; t < 8; ++t) put((float) d[t] / md, (float) d[8 + t], 0.02f, (float) engine.m_dsp, 0.0f);
+		for (int t = 0; t < 8; ++t) put((float) d[t] / md, (float) d[8 + t], 0.02f, (float) engine.m_dsp, 0.0f, 0.5f);
 	} else {
 		const double* g = engine.m_gr.raw(); auto at = [g](int i, int c) { return g[c * 32 + i]; };
 		for (int i = 0; i < 32; ++i) {
 			const int s = (int) at(i, 0); if (s >= 3 || at(i, 16) <= 0.0) continue;
 			double e = 1.0; if (s != 1) { const double t = s == 0 ? at(i, 1) : 1.0 - at(i, 1), q = s == 0 ? t : t * t * t * t; e = q + (t * t * (3 - 2 * t) - q) * at(i, 5); }
 			const double l = at(i, 8) + at(i, 9), r = at(i, 10) + at(i, 11);
-			put((float) at(i, 6) / md, (float) (e * juce::jmax(0.0, at(i, 13))), (float) (1.0 / at(i, 16)) / md, (float) at(i, 7), (float) ((r - l) / juce::jmax(1.0e-6, r + l)));
+			put((float) at(i, 6) / md, (float) (e * juce::jmax(0.0, at(i, 13))), (float) (1.0 / at(i, 16)) / md, (float) at(i, 7), (float) ((r - l) / juce::jmax(1.0e-6, r + l)), (float) juce::jlimit(0.0, 1.0, 1.0 - at(i, 12) * at(i, 16)));
 		}
 	}
-	const float tail[] { (float) num, meterFb, meterOut, (float) engine.m_w, dm ? 1.0f : 0.0f, 0.0f };
-	for (int k = 0; k < 6; ++k) view.f[(size_t) (200 + k)].store(tail[k], std::memory_order_relaxed);
+	// tempo di una ripetizione nel modo Delay: libero, oppure il rapporto dell'orologio scelto da Density
+	double base = engine.m_ci1;
+	if (src[13]->load() > 0.5f || src[11]->load() < 0.5f) { const double rt = engine.m_ddn * 20, ix = std::min(std::floor(rt), 20.0), f = (rt - ix - 0.5) * (engine.m_ddn < 0.5 ? 4 : 1.5) + 0.5; base *= engine.m_kr.raw()[(size_t) (f > 0.5 ? ix + 1 : ix)]; }
+	const float tail[] { (float) num, meterFb, meterOut, meterIn, dm ? 1.0f : 0.0f, (float) (base / md) };
+	for (int k = 0; k < 6; ++k) view.f[(size_t) (240 + k)].store(tail[k], std::memory_order_relaxed);
 	view.seq.fetch_add(1, std::memory_order_release);
 }
 
@@ -139,12 +143,12 @@ GrainDelayProcessor::View GrainDelayProcessor::getView() const
 	for (int tries = 0; tries < 8; ++tries) {
 		const auto a = view.seq.load(std::memory_order_acquire);
 		if (a & 1u) continue;
-		std::array<float, 206> c; for (size_t i = 0; i < c.size(); ++i) c[i] = view.f[i].load(std::memory_order_relaxed);
+		std::array<float, 246> c; for (size_t i = 0; i < c.size(); ++i) c[i] = view.f[i].load(std::memory_order_relaxed);
 		std::atomic_thread_fence(std::memory_order_acquire);
 		if (view.seq.load(std::memory_order_relaxed) != a) continue;
-		v.num = juce::jlimit(0, 40, (int) c[200]);
-		for (int i = 0; i < v.num; ++i) { const float* q = c.data() + i * 5; v.grain[(size_t) i] = { q[0], q[1], q[2], q[3], q[4] }; }
-		v.feedback = c[201]; v.output = c[202]; v.write = c[203]; v.delayMode = c[204] > 0.5f;
+		v.num = juce::jlimit(0, 40, (int) c[240]);
+		for (int i = 0; i < v.num; ++i) { const float* q = c.data() + i * 6; v.grain[(size_t) i] = { q[0], q[1], q[2], q[3], q[4], q[5] }; }
+		v.feedback = c[241]; v.output = c[242]; v.input = c[243]; v.delayMode = c[244] > 0.5f; v.base = c[245];
 		break;
 	}
 	return v;

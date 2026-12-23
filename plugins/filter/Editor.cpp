@@ -1,15 +1,10 @@
 #include "Editor.h"
-using namespace cex::draw;
+using namespace cex::panel;
 
 namespace {
-constexpr float kPi = juce::MathConstants<float>::pi, kA0 = 0.75f * kPi, kAR = 1.5f * kPi;
-const C ivory = rgb(0xe9e6da), faint = rgb(0xa9a798), phosphor = rgb(0x7dffb0), dimGreen = rgb(0x6fae8c), glass = rgb(0x07130d), colL = rgb(0xffb347), colR = rgb(0x62c8ff), offBar = rgb(0x1f2123);
-juce::Point<float> polar(float x, float y, float r, float a) { return { x + std::cos(a) * r, y + std::sin(a) * r }; }
-float clip01(float v) { return juce::jlimit(0.0f, 1.0f, v); }
 float posOf(float f) { return std::log(f / 20.0f) / std::log(1000.0f); }
 double hzOf(float u) { return 20.0 * std::pow(1000.0, (double) u); }
 juce::String hzText(float u) { const double v = hzOf(u); return v >= 9995 ? juce::String(v / 1000, 1) + " kHz" : v >= 1000 ? juce::String(v / 1000, 2) + " kHz" : v >= 20 ? juce::String(juce::roundToInt(v)) + " Hz" : juce::String(v, 1) + " Hz"; }
-float dbOf(float v) { return 20.0f * std::log10(juce::jmax(v, 1.0e-6f)); }
 const std::array<std::pair<float, const char*>, 10> kScale { { { 20.0f, "20" }, { 50.0f, "50" }, { 100.0f, "100" }, { 200.0f, "200" }, { 500.0f, "500" }, { 1000.0f, "1k" }, { 2000.0f, "2k" }, { 5000.0f, "5k" }, { 10000.0f, "10k" }, { 20000.0f, "20k" } } };
 }
 
@@ -19,18 +14,10 @@ struct FilterEditor::Plate : juce::Component
 	Plate() { setBufferedToImage(true); setInterceptsMouseClicks(false, false); setOpaque(true); }
 	void paint(G& g) override
 	{
-		g.setGradientFill(lin(0, 0, 0, H, { { 0, rgb(0x3f4347) }, { 1, rgb(0x303337) } })); g.fillAll();
-		for (int i = 0; i < 180; ++i) { g.setColour(rgb(0xffffff, .008f + .008f * std::sin((float) i * 5.7f))); g.fillRect(0, i * 4, W, 1); }
-		for (const auto& p : { juce::Point<float>(16, 16), { 1184, 16 }, { 16, 704 }, { 1184, 704 } }) { g.setColour(rgb(0x8d8f90)); circ(g, p.x, p.y, 7); g.setColour(rgb(0x3a3c3e)); g.drawLine(p.x - 4, p.y - 3, p.x + 4, p.y + 3, 2); }
-		text(g, "CEX", 40, 34, bahn(15, true, 2), ivory, 1); text(g, "FILTER", 82, 34, bahn(15, false, 2), ivory, 1); text(g, "variable, two channels", 164, 34, bahn(13), faint, 1);
-		g.setColour(rgb(0x1a1b1d)); g.fillRoundedRectangle(36, 54, 640, 372, 14); g.setColour(glass); g.fillRoundedRectangle(48, 66, 616, 348, 8);
-		frame(g, 696, 66, 468, 360, "FILTER", 60); frame(g, 36, 456, 398, 232, "LFO", 38); frame(g, 452, 456, 430, 232, "ENVELOPE", 86); frame(g, 900, 456, 264, 232, "OUTPUT", 66);
+		background(g, "FILTER", "variable, two channels"); bezel(g, 372);
+		frame(g, 696, 66, 468, 360, "FILTER"); frame(g, 36, 456, 398, 232, "LFO"); frame(g, 452, 456, 430, 232, "ENVELOPE"); frame(g, 900, 456, 264, 232, "OUTPUT");
 		text(g, "L", 980, 102, bahn(12, true), colL); text(g, "R", 980, 117, bahn(12, true), colR);
 		text(g, "IN", 920, 519, bahn(11), ivory, 1); text(g, "OUT", 920, 533, bahn(11), ivory, 1);
-	}
-	static void frame(G& g, float x, float y, float w, float h, const char* s, float tw)
-	{
-		g.setColour(ivory.withAlpha(.55f)); g.drawRoundedRectangle(x, y, w, h, 5, 1.3f); g.setColour(rgb(y < 100 ? 0x3e4246 : 0x363a3e)); g.fillRect(x + 14, y - 8, tw, 16.0f); text(g, s, x + 21, y + .5f, bahn(12.5f, true, 1.5f), ivory, 1);
 	}
 };
 
@@ -132,70 +119,28 @@ struct FilterEditor::Meters : juce::Component
 	void paint(G& g) override
 	{
 		for (int c = 0; c < 2; ++c) {
-			if (level) { const float v = dbOf(c ? proc.peakOut() : proc.peakIn()); for (int i = 0; i < 28; ++i) { const float d = -48 + (float) i * 54 / 28; g.setColour(v > d ? rgb(d >= 0 ? 0xff5a3a : d > -9 ? 0xffc23a : 0x5fe08e) : offBar); g.fillRect((float) i * 7.2f, (float) c * 14, 5.4f, 9.0f); } }
+			if (level) levelBar(g, 0, (float) c * 14, c ? proc.peakOut() : proc.peakIn());
 			else for (int i = 0; i < 24; ++i) { g.setColour((float) i / 24 < proc.cutoffNow(c) ? (c ? colR : colL) : offBar); g.fillRect((float) i * 6.6f, (float) c * 15, 5.0f, 9.0f); }
 		}
 	}
 };
 
 // ---------------------------------------------------------------- manopole
-struct FilterEditor::Dial : cex::KnobBase
+struct FilterEditor::Dial : cex::panel::Dial
 {
-	FilterProcessor& proc; juce::String id; float r, cy; bool big; std::array<float, 2> live { .6f, .6f };
-	Dial(FilterProcessor& p, const char* i, float radius) : KnobBase(*p.apvts.getParameter(i)), proc(p), id(i), r(radius), cy(radius + (radius > 40 ? 40.0f : 16.0f)), big(radius > 40) { setTitle(param.getName(64)); setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setSize(big ? 216 : 90, (int) (cy + r + 54)); }
-	void place(int x, int y) { setTopLeftPosition(x - getWidth() / 2, y - (int) cy); }
-	bool hitTest(int x, int y) override { return std::hypot((float) x - (float) getWidth() / 2, (float) y - cy) < r + 6; }
-	// i comandi che adesso non agiscono sono sbiaditi
-	bool active() const
+	FilterProcessor& proc; std::array<float, 2> live { .6f, .6f };
+	Dial(FilterProcessor& p, const char* i, float radius) : cex::panel::Dial(*p.apvts.getParameter(i), i, radius), proc(p)
+	{
+		window = 68; if (! big) return;
+		for (int d = 1; d < 5; ++d) for (int k = 1; k < 10; ++k) { const float f = (float) k * std::pow(10.0f, (float) d); if (f >= 20 && f <= 20000) marks.push_back({ posOf(f), {}, k == 1 ? 11.0f : k == 2 || k == 5 ? 8.0f : 5.0f, k == 1 ? 2.0f : 1.0f }); }
+		for (const auto& [f, t] : kScale) marks.push_back({ posOf(f), t });
+	}
+	void follow(float l, float r2) { live = { l, r2 }; dots = { { r2, colR }, { l, colL } }; repaint(); }
+	bool active() const override
 	{
 		auto on = [this](const char* i) { return std::abs(proc.apvts.getRawParameterValue(i)->load()) > .004f; };
 		if (id == "rate" || id == "div" || id == "phase") return on("lfocut"); if (id == "attack" || id == "release") return on("envcut") || on("envres"); return true;
 	}
-	void paint(G& g) override
-	{
-		const bool act = active(); if (! act) g.beginTransparencyLayer(.45f);
-		const float x = (float) getWidth() / 2, y = cy, a = kA0 + kAR * norm(); auto tick = [&](float q, float l, float w) { g.drawLine({ polar(x, y, r + 5, q), polar(x, y, r + 5 + l, q) }, w); };
-		g.setColour(ivory);
-		if (big) {
-			for (int d = 1; d < 5; ++d) for (int i = 1; i < 10; ++i) { const float f = (float) i * std::pow(10.0f, (float) d); if (f >= 20 && f <= 20000) tick(kA0 + kAR * posOf(f), i == 1 ? 11.0f : i == 2 || i == 5 ? 8.0f : 5.0f, i == 1 ? 2.0f : 1.0f); }
-			for (const auto& [f, s] : kScale) { const auto p = polar(x, y, r + 26, kA0 + kAR * posOf(f)); text(g, s, p.x, p.y, bahn(12), ivory); }
-			for (int c = 1; c >= 0; --c) { const auto p = polar(x, y, r + 2, kA0 + kAR * clip01(live[(size_t) c])); g.setColour(c ? colR : colL); circ(g, p.x, p.y, 3.4f); }
-		} else for (int i = 0; i <= 20; ++i) tick(kA0 + kAR * (float) i / 20, i % 5 ? 4.0f : 8.0f, i % 5 ? 1.0f : 1.6f);
-		shadow(g, { x - r, y - r, 2 * r, 2 * r }, r, 6, 5, .5f); g.setColour(rgb(0x17181a)); circ(g, x, y, r);
-		juce::Path p; for (int i = 0; i < 60; ++i) { const auto q = polar(x, y, r * (i % 2 ? 1.0f : .955f), (float) i * 2 * kPi / 60 + a); i ? p.lineTo(q) : p.startNewSubPath(q); } p.closeSubPath(); g.setGradientFill(lin(x, y - r, x, y + r, { { 0, rgb(0x4b4d50) }, { 1, rgb(0x1b1c1e) } })); g.fillPath(p);
-		g.setGradientFill(lin(x - r, y - r, x + r, y + r, { { 0, rgb(0xd8d8d4) }, { .5, rgb(0x9c9c98) }, { 1, rgb(0x6e6e6a) } })); circ(g, x, y, r * .72f);
-		g.setColour(rgb(0x17181a)); g.drawLine({ polar(x, y, r * .2f, a), polar(x, y, r * .72f, a) }, 3); g.setColour(ivory); g.drawLine({ polar(x, y, r * .74f, a), polar(x, y, r * .97f, a) }, 3);
-		text(g, param.getName(64).toUpperCase(), x, y + r + 22, bahn(12, true, .8f), ivory); g.setColour(rgb(0x0b0f0c)); g.fillRoundedRectangle(x - 34, y + r + 32, 68, 18, 2); text(g, param.getText(param.getValue(), 32), x, y + r + 41.5f, bahn(12.5f), phosphor);
-		if (! act) g.endTransparencyLayer();
-	}
-};
-
-// ---------------------------------------------------------------- tasti
-namespace {
-void drawKey(G& g, juce::Rectangle<float> b, const juce::String& s, bool on, bool lamp)
-{
-	g.setColour(rgb(0x141516)); g.fillRoundedRectangle(b, 3); const auto c = juce::Rectangle<float>(b.getX() + 2, b.getY() + (on ? 3.0f : 1.0f), b.getWidth() - 4, b.getHeight() - 5);
-	g.setGradientFill(on ? lin(0, b.getY(), 0, b.getBottom(), { { 0, rgb(0xc9c6ba) }, { 1, rgb(0xe9e6da) } }) : lin(0, b.getY(), 0, b.getBottom(), { { 0, rgb(0x5b5d60) }, { 1, rgb(0x3b3d40) } })); g.fillRoundedRectangle(c, 2);
-	text(g, s, b.getCentreX(), b.getCentreY() + (on ? 1.0f : -1.0f), bahn(12.5f, true), on ? rgb(0x17181a) : lamp ? ivory : ivory.withAlpha(.45f)); if (on) { g.setColour(rgb(0xff7a2a)); circ(g, b.getX() + 7.5f, b.getY() + 8, 2.5f); }
-}
-}
-struct FilterEditor::Key : cex::KeyBase
-{
-	juce::String lab;
-	Key(FilterProcessor& q, const char* i, float v, bool tog, const juce::String& s) : KeyBase(*q.apvts.getParameter(i), v, tog), lab(s) { setTitle(s); setMouseCursor(juce::MouseCursor::PointingHandCursor); }
-	void paint(G& g) override { drawKey(g, getLocalBounds().toFloat(), lab, lit(), true); }
-};
-struct FilterEditor::Snaps : juce::Component, juce::SettableTooltipClient
-{
-	cex::Snapshots& s;
-	Snaps(cex::Snapshots& q) : s(q) { setTitle("Snapshots"); setTooltip("Click: recall, or store in an empty one. Shift+click: store. Alt+click: clear."); setMouseCursor(juce::MouseCursor::PointingHandCursor); }
-	void mouseDown(const juce::MouseEvent& e) override
-	{
-		const int i = juce::jlimit(0, 7, (int) (e.position.x / 30)); if (e.mods.isPopupMenu()) return;
-		if (e.mods.isAltDown()) s.clear(i); else if (e.mods.isShiftDown() || ! s.isFull(i)) s.store(i); else s.recall(i);
-		repaint();
-	}
-	void paint(G& g) override { for (int i = 0; i < 8; ++i) drawKey(g, { (float) i * 30, 0, 28, 28 }, juce::String(i + 1), i == s.current(), s.isFull(i)); }
 };
 
 // ---------------------------------------------------------------- montaggio
@@ -206,13 +151,13 @@ FilterEditor::FilterEditor(FilterProcessor& p) : AudioProcessorEditor(p), proc(p
 	plate = std::make_unique<Plate>(); put(*plate, 0, 0, W, H); screen = std::make_unique<Screen>(p); put(*screen, 48, 70, 616, 340);
 	lfoTrace = std::make_unique<Trace>(p, true); put(*lfoTrace, 296, 474, 124, 62); envTrace = std::make_unique<Trace>(p, false); put(*envTrace, 468, 474, 398, 40);
 	cutBars = std::make_unique<Meters>(p, false); put(*cutBars, 992, 97, 160, 26); levelBars = std::make_unique<Meters>(p, true); put(*levelBars, 948, 514, 204, 26);
-	snaps = std::make_unique<Snaps>(p.snapshots); put(*snaps, 914, 474, 238, 28);
+	snaps = std::make_unique<cex::panel::Snaps>(p.snapshots); put(*snaps, 914, 474, 238, 28);
 	auto dial = [this](const char* id, int x, int y, float r) { auto* d = dials.add(new Dial(proc, id, r)); content.addAndMakeVisible(d); d->place(x, y); };
 	dial("cutoff", 836, 262, 66); dial("res", 1034, 192, 27); dial("drive", 1034, 320, 27); dial("spread", 1118, 256, 27);
 	dial("rate", 104, 588, 26); dial("div", 104, 588, 26); dial("phase", 226, 588, 26); dial("lfocut", 348, 588, 26);
 	int i = 0; for (const char* s : { "attack", "release", "envcut", "envres" }) dial(s, 514 + 102 * i++, 578, 26);
 	dial("drywet", 972, 592, 26); dial("level", 1092, 592, 26);
-	auto key = [&](const char* id, const juce::String& s, int x, int y, int w, int h, float v, bool tog = false) { put(*keys.add(new Key(proc, id, v, tog, s)), x, y, w, h); };
+	auto key = [&](const char* id, const juce::String& s, int x, int y, int w, int h, float v, bool tog = false) { put(*keys.add(new cex::panel::Key(*proc.apvts.getParameter(id), id, v, tog, s)), x, y, w, h); };
 	i = 0; for (const char* s : { "BP2", "LP2", "LP4", "Moog" }) { key("mode", s, 712 + i * 62, 86, 58, 30, (float) i); ++i; }
 	i = 0; for (const char* s : { "Sine", "Tri", "S&H" }) { key("shape", s, 52 + i * 56, 474, 52, 28, (float) i); ++i; }
 	key("sync", "Sync", 228, 474, 56, 28, 1, true);
@@ -231,7 +176,7 @@ void FilterEditor::timerCallback()
 	const bool sync = proc.value("sync") == 1;
 	for (auto* d : dials) {
 		if (d->id == "rate") d->setVisible(! sync); else if (d->id == "div") d->setVisible(sync);
-		if (d->big) { d->live = { proc.cutoffNow(0), proc.cutoffNow(1) }; d->repaint(); }
+		if (d->big) { d->follow(proc.cutoffNow(0), proc.cutoffNow(1)); }
 		else if (const float a = d->active() ? 1.0f : 0.0f; a != d->live[0]) { d->live[0] = a; d->repaint(); }
 	}
 }

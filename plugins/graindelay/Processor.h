@@ -11,9 +11,9 @@ public:
 	static constexpr double tapeSeconds = 4.0;
 	enum class Op { none, reverse, normalize, fade, shuffle, undo };
 	struct View {                                          // fotografia per il pannello
-		struct Grain { float age = 0, level = 0, length = 0, speed = 1, pan = 0; };
+		struct Grain { float age = 0, level = 0, length = 0, speed = 1, pan = 0, phase = 0; };
 		std::array<Grain, 40> grain; int num = 0;
-		float feedback = 0, output = 0, write = 0; bool delayMode = false;
+		float feedback = 0, output = 0, input = 0, base = 0; bool delayMode = false;
 	};
 
 	GrainDelayProcessor();
@@ -63,10 +63,10 @@ private:
 	double rate = 48000.0, beat = 0.0;
 	std::array<std::atomic<float>, 2 * numBins + 200> peaks {};
 	int binSize = 200, lastBin = -1;
-	float meterFb = 0, meterOut = 0;
+	float meterFb = 0, meterOut = 0, meterIn = 0;
 
 	Op pending = Op::none; int pendingTicks = 0;
-	struct Slot { std::array<std::atomic<float>, 40 * 5 + 6> f {}; std::atomic<uint32_t> seq { 0 }; } view;
+	struct Slot { std::array<std::atomic<float>, 40 * 6 + 6> f {}; std::atomic<uint32_t> seq { 0 }; } view;
 	struct Pulse { const char* id; Op op; std::atomic<float>* v; bool was; };
 	std::array<Pulse, 5> pulses;
 	std::array<std::atomic<float>*, 21> src {};
