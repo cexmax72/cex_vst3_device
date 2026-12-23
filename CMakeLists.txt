@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.22)
+project(CexPlugins VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+# JUCE: una copia locale con -DCEX_JUCE_DIR=<cartella>, altrimenti si scarica da sola
+set(CEX_JUCE_VERSION "9.0.6")
+set(CEX_JUCE_DIR "" CACHE PATH "Copia locale di JUCE")
+if(CEX_JUCE_DIR)
+    add_subdirectory(${CEX_JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE EXCLUDE_FROM_ALL)
+else()
+    include(FetchContent)
+    FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG ${CEX_JUCE_VERSION} GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(JUCE)
+endif()
+add_subdirectory(libs/clap-juce-extensions EXCLUDE_FROM_ALL)
+
+add_subdirectory(plugins)
+add_subdirectory(prove)
+add_subdirectory(tests)

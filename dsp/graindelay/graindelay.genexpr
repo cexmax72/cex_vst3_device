@@ -1,0 +1,815 @@
+// cex_audio_GrainDelay - gen~ engine (GenExpr), ported from Beads (pichenettes/eurorack, beads/dsp, MIT).
+// v2: granular mode (32 grains, with Gliss and sub-sample starts) and delay mode (DelayController + MultitapDelay,
+// 8 taps, tap envelopes, pitch shifting, bandwidth filter, slicer when frozen), 4 media, feedback, reverb, limiters.
+// v3: T Rnd and Sh Rnd also move the delay mode (RandomWalkModulation of beads/dsp/randomized_parameter.h).
+// in1/in2 audio, in3 phasor~ 4n @lock 1 (Live's beat, used by Sync).
+// out1/out2 = final output (dry/wet inside); out3 = write position, out4 = usable length (for the buffer script).
+// The 4 s stereo buffer is the buffer~ ---gd of the device (bound with the message "buf ---gd").
+
+// envelope helpers of beads/dsp/delay_controller.h
+etri(p, w) {
+	return w <= 0 ? 1 - p : (p < w ? p / w : 1 - (p - w) / (1 - w));
+}
+pwi(x) {
+	ix = floor(x * 5);
+	fr = x * 5 - ix;
+	a = ix == 0 ? 0 : (ix == 1 ? 0.001 : (ix == 2 ? 0.01 : (ix == 3 ? 0.5 : (ix == 4 ? 0.75 : 0.999))));
+	b = ix == 0 ? 0.001 : (ix == 1 ? 0.01 : (ix == 2 ? 0.5 : (ix == 3 ? 0.75 : 0.999)));
+	return a + (b - a) * fr;
+}
+tapenv(p, sh) {
+	return sh < 0.2 ? 1 + (etri(p, 0.001) - 1) * sh * 5 : etri(p, pwi(sh));
+}
+headenv(p, sh) {
+	sq = min(100 * etri(p, 0.5), 1);
+	return sh < 0.2 ? sq + (etri(p, 0.001) - sq) * sh * 5 : etri(p, pwi(sh));
+}
+slaveenv(p, sh) {
+	ix = floor(sh * 5);
+	fr = sh * 5 - ix;
+	t = etri(p, 0.5);
+	return ix == 2 ? t * fr : (ix == 3 ? t * (1 - fr) : 0);
+}
+// Approximations of the hardware: the media keep the bit depth / mu-law and the tape wow and flutter,
+// the lower sample rates of the codec are imitated with low-pass filters.
+
+Param time(0.3, min=0, max=1);
+Param size(0.55, min=0, max=1);
+Param shape(0.5, min=0, max=1);
+Param pitch(0, min=-24, max=24);
+Param trnd(0, min=0, max=1);
+Param srnd(0, min=0, max=1);
+Param shrnd(0, min=0, max=1);
+Param prnd(0, min=0, max=1);
+Param density(0.3, min=0, max=1);
+Param ratioi(3, min=0, max=9);
+Param seed(0, min=0, max=1);
+Param latch(1, min=0, max=1);
+Param freeze(0, min=0, max=1);
+Param sync(0, min=0, max=1);
+Param media(3, min=0, max=3);
+Param feedback(0, min=0, max=1);
+Param drywet(0.5, min=0, max=1);
+Param reverb(0, min=0, max=1);
+Param level(1, min=0, max=4);
+Param mode(0, min=0, max=1);
+Param gliss(0, min=-24, max=24);
+
+Buffer buf("cexgd");
+Data gr(32, 18);
+Data dtap(8, 6);
+Data hd(8, 6);
+Data kr(22);
+Data rv(32768);
+Delay wfl(2048);
+Delay wfr(2048);
+
+History w(0);
+History phase(0);
+History rratio(1);
+History gateprev(0);
+History seedprev(0);
+History beats(0);
+History php(0);
+History prevl(0);
+History prevr(0);
+History dcl(0);
+History dcr(0);
+History lim1(0.5);
+History lim1b(0.5);
+History lim2(0.5);
+History lim2b(0.5);
+History lim3(0.5);
+History lim3b(0.5);
+History wl1(0);
+History wr1(0);
+History wl2(0);
+History wr2(0);
+History ol1(0);
+History or1(0);
+History ol2(0);
+History or2(0);
+History sfb(0);
+History sdw(0.5);
+History slev(1);
+History srev(0);
+History rmph(0);
+History rmf(0);
+History wowph(0);
+History flph(0);
+History rwp(0);
+History lfo1(0);
+History lfo2(0);
+History rlp1(0);
+History rlp2(0);
+History dtr(-1.5);
+History dprev(0);
+History dfz(0);
+History kinit(0);
+History ci0(0);
+History ci1(0);
+History cavg(0);
+History cfade(1);
+History cfinc(0);
+History crot(0);
+History cnext(1);
+History csched(0);
+History cjit(1);
+History tmph(0);
+History mlp(0);
+History sis(0);
+History dsh(0.5);
+History dsp(1);
+History dbw(0.5);
+History ddn(0.3);
+History s1l(0);
+History s2l(0);
+History s1r(0);
+History s2r(0);
+History twp(0);
+History twa(0);
+History twb(1);
+History swp(0);
+History swa(0);
+History swb(1);
+
+N = max(dim(buf), 65536);
+fs = samplerate;
+maxd = min(N - 2048, floor(4 * fs));
+if (kinit == 0) {
+	kinit = 1;
+	ci0 = 0.25 * fs;
+	ci1 = ci0;
+	cavg = ci0;
+	poke(kr, 0.0625, 0, 0); poke(kr, 0.0625, 1, 0); poke(kr, 0.125, 2, 0); poke(kr, 0.125, 3, 0);
+	poke(kr, 0.25, 4, 0); poke(kr, 0.25, 5, 0); poke(kr, 0.5, 6, 0); poke(kr, 0.5, 7, 0);
+	poke(kr, 1, 8, 0); poke(kr, 1, 9, 0); poke(kr, 1, 10, 0); poke(kr, 1, 11, 0);
+	poke(kr, 0.5, 12, 0); poke(kr, 0.333333, 13, 0); poke(kr, 0.25, 14, 0); poke(kr, 0.166667, 15, 0);
+	poke(kr, 0.125, 16, 0); poke(kr, 0.1, 17, 0); poke(kr, 0.083333, 18, 0); poke(kr, 0.0625, 19, 0);
+	poke(kr, 0.0625, 20, 0); poke(kr, 0.0625, 21, 0);
+}
+// Grain / Delay: 0.75 s fade of the wet signal on each side of the switch (beads/dsp/processor.cc)
+mdir = mode > 0.5 ? 1 : -1;
+dtr = clamp(dtr + mdir / fs, -1.5, 1.5);
+dmode = dtr > 0;
+wfd = min(1, abs(dtr) / 0.75);
+wetfade = wfd * wfd * (3 - 2 * wfd);
+mg = dmode ? 1.5 : 3;
+safety = 257;
+frz = freeze > 0.5;
+m = floor(media + 0.5);
+
+// smoothed controls
+sfb = sfb + 0.002 * (feedback - sfb);
+sdw = sdw + 0.002 * (drywet - sdw);
+slev = slev + 0.002 * (level - slev);
+srev = srev + 0.002 * (reverb - srev);
+fb = sfb;
+
+// ---------------- trigger generator (TriggerGenerator, internal clock) ----------------
+ri = floor(ratioi + 0.5);
+ratio = ri == 0 ? 0.25 : (ri == 1 ? 0.5 : (ri == 2 ? 1 : (ri == 3 ? 2 : (ri == 4 ? 3 : (ri == 5 ? 4 : (ri == 6 ? 6 : (ri == 7 ? 8 : (ri == 8 ? 12 : 16))))))));
+gate = (latch > 0.5) || (seed > 0.5);
+rise = gate && (gateprev < 0.5);
+gateprev = gate;
+srise = (seed > 0.5) && (seedprev < 0.5);
+seedprev = seed;
+ph = in3;
+dph = ph - php;
+if (dph < -0.5) { dph = dph + 1; }
+if (dph < 0) { dph = 0; }
+php = ph;
+nb = beats + dph;
+btick = floor(nb) != floor(beats);
+trig = 0;
+gsub = 0;
+regularity = 1;
+f = 0;
+randomize = density > 0.52;
+if (density < 0.48 || randomize) {
+	if (sync > 0.5) {
+		f = dph * ratio;
+	} else {
+		f = randomize ? 0.5 * 130.81278 / fs * pow(2, -(1 - density) * 16) : 130.81278 / fs * pow(2, -density * 16);
+	}
+	if (!randomize) { rratio = 1; }
+	if (sync > 0.5 && !randomize) {
+		// locked to Live's beat: one grain every 1/ratio beat
+		if (gate && floor(nb * ratio) != floor(beats * ratio)) {
+			trig = 1;
+			if (dph > 0) { gsub = (nb * ratio - floor(nb * ratio)) / (dph * ratio); }
+		}
+		if (rise) { trig = 1; }
+	} else {
+		ff = clamp(f * rratio, 0.000001, 0.25);
+		if (sync > 0.5 && dph == 0) { ff = 0; }
+		phase = gate ? phase + ff : phase;
+		reset = 0;
+		if (rise) {
+			phase = 0;
+			reset = 1;
+		} else if (phase >= 1) {
+			phase = phase - 1;
+			reset = 1;
+			gsub = min(phase / ff, 1);
+		}
+		if (reset) {
+			if (randomize) {
+				x = 0.1 + 0.9 * (noise() + 1) * 0.5;
+				rratio = 1 / (x * (1 + x * (0.5 + x * (0.3333 + x * 0.25))));
+			}
+			trig = gate;
+		}
+	}
+	regularity = randomize ? 0 : 1;
+} else {
+	// centre of Density: manual taps with Seed
+	trig = srise;
+	regularity = 1 - (density - 0.48) * 25;
+}
+beats = nb > 65536 ? nb - 65536 : nb;
+
+// ---------------- write the input (with feedback) in the buffer ----------------
+xl = in1;
+xr = in2;
+res = m == 0 ? 0 : (m == 3 ? 2 : 1);
+lpc = res == 0 ? 0.75 : (res == 1 ? 0.9 : 0.999);
+slg = res == 0 ? 1.75 : (res == 1 ? 1.3 : 0);
+sl = xl;
+sr = xr;
+if (slg > 0) {
+	g = mg / slg;
+	sl = xl + prevl * fb * g;
+	sr = xr + prevr * fb * g;
+} else {
+	sl = xl + prevl * fb * fb * mg;
+	sr = xr + prevr * fb * fb * mg;
+}
+pk = min(max(abs(sl), abs(sr)), 40);
+lim1 = lim1 + (pk - lim1) * (pk > lim1 ? 0.1 : 1 / fs);
+lim1b = lim1b + (lim1 - lim1b) * (lim1 > lim1b ? 0.5 : 1 / fs);
+gn = lim1b <= 0.95 ? 1 : 0.95 / lim1b;
+sl = sl * gn;
+sr = sr * gn;
+if (slg > 0) {
+	a = clamp(sl * slg, -3, 3);
+	b = clamp(sr * slg, -3, 3);
+	a = a * (27 + a * a) / (27 + 9 * a * a);
+	b = b * (27 + b * b) / (27 + 9 * b * b);
+	sl = xl + fb * (a - xl);
+	sr = xr + fb * (b - xr);
+}
+// media: band limit (lower codec rates) and bit depth
+fc = m == 0 ? 7000 : (m == 1 ? 9000 : (m == 2 ? 14000 : 20000));
+kc = 1 - exp(-TWOPI * min(fc, fs * 0.45) / fs);
+if (m < 3) {
+	wl1 = wl1 + kc * (sl - wl1);
+	wr1 = wr1 + kc * (sr - wr1);
+	wl2 = wl2 + kc * (wl1 - wl2);
+	wr2 = wr2 + kc * (wr1 - wr2);
+	sl = wl2;
+	sr = wr2;
+}
+if (m == 0) {
+	a = clamp(sl, -1, 1);
+	b = clamp(sr, -1, 1);
+	a = sign(a) * log(1 + 255 * abs(a)) / log(256);
+	b = sign(b) * log(1 + 255 * abs(b)) / log(256);
+	a = floor(a * 127 + 0.5) / 127;
+	b = floor(b * 127 + 0.5) / 127;
+	sl = sign(a) * (pow(256, abs(a)) - 1) / 255;
+	sr = sign(b) * (pow(256, abs(b)) - 1) / 255;
+} else if (m < 3) {
+	sl = floor(clamp(sl, -1, 1) * 2048 + 0.5) / 2048;
+	sr = floor(clamp(sr, -1, 1) * 2048 + 0.5) / 2048;
+}
+if (!frz) {
+	poke(buf, sl, w, 0);
+	poke(buf, sr, w, 1);
+	w = w + 1 >= N ? 0 : w + 1;
+}
+head = w - 1;
+
+// ---------------- start a grain (DelayGranularPlayer / DelayGrain::Start) ----------------
+if (dmode && !dprev) {
+	for (i = 0; i < 32; i += 1) { poke(gr, 3, i, 0); }
+	for (i = 0; i < 8; i += 1) { poke(dtap, 0, i, 0); poke(dtap, 0, i, 1); poke(dtap, 0, i, 2); poke(hd, 0, i, 1); }
+}
+dprev = dmode;
+if (trig && !dmode) {
+	na = 0;
+	best = 0;
+	bestrem = 100000000;
+	for (i = 0; i < 32; i += 1) {
+		rem = peek(gr, i, 12);
+		if (peek(gr, i, 0) < 3) { na = na + 1; } else { rem = -1; }
+		if (rem < bestrem) { bestrem = rem; best = i; }
+	}
+	amp = 1 / sqrt(na + 1);
+	spread = min(trnd + srnd + shrnd + prnd + 1 - regularity, 1);
+	pspread = 0.5 * (na + 1) * spread;
+	u1 = (noise() + 1) * 0.5;
+	u2 = (noise() + 1) * 0.5;
+	pan = 0.5 + (u1 - 0.5) * min(pspread * u2, 1);
+	tv = clamp(time + ((noise() + 1) * 0.5 - time) * trnd, 0, 1);
+	sv = clamp(size + ((noise() + 1) * 0.5 - size) * srnd, 0, 1);
+	shv = clamp(shape + ((noise() + 1) * 0.5 - shape) * shrnd, 0, 1);
+	pv = pitch + noise() * 24 * prnd;
+	glv = gliss;
+	sglv = pow(2, glv / 12);
+	rev = sv < 0.3333333;
+	cs = rev ? sv * 3 * (2 - sv * 3) : 1 - 1.5 * (sv - 0.3333333);
+	shortness = min(1, 1.025 * cs);
+	dur = pow(2, shortness * -9) * 4 * fs;
+	speed = pow(2, pv / 12) * (rev ? -1 : 1);
+	delay = tv * (maxd - 2 * safety) + safety;
+	sx = abs(speed * sglv) > abs(speed) ? speed * sglv : speed;
+	cons = sx - (frz ? 0 : 1);
+	if (cons != 0) { dur = min(dur, maxd / abs(cons)); }
+	if (cons > 0) { delay = max(delay, dur * cons); } else if (cons < 0) { delay = min(delay, maxd + dur * cons); }
+	g00 = 0; g01 = 0; g10 = 0; g11 = 0;
+	if (pan < 0.5) {
+		p2 = pan * 2;
+		g00 = amp; g10 = 0; g11 = p2 * (2 - p2) * amp; g01 = (1 - p2) * (1 + p2) * amp;
+	} else {
+		p2 = (1 - pan) * 2;
+		g11 = amp; g01 = 0; g00 = p2 * (2 - p2) * amp; g10 = (1 - p2) * (1 + p2) * amp;
+	}
+	// GrainEnvelope::Start
+	sus = max(1 - 3 * shv, 0);
+	s2 = (shv - 0.33333333) * 1.5;
+	if (s2 < 0) { s2 = 0; } else if (s2 < 0.5) { s2 = s2 * s2 * s2 * 4; }
+	att = s2;
+	relf = (1 - att) * (1 - sus);
+	ad = max(dur * att, 0.0005 * fs * (1 + 3 * sus));
+	sd = max(dur * sus, 2);
+	rd = max(dur * relf, 0.010 * fs);
+	smooth = att < 0.5 ? 2 * att : 2 - 2 * att;
+	poke(gr, 0, best, 0);
+	delay = delay - (speed - (frz ? 0 : 1)) * gsub;
+	poke(gr, gsub / ad, best, 1);
+	poke(gr, 1 / ad, best, 2);
+	poke(gr, 1 / sd, best, 3);
+	poke(gr, 1 / rd, best, 4);
+	poke(gr, smooth, best, 5);
+	poke(gr, delay, best, 6);
+	poke(gr, speed, best, 7);
+	poke(gr, g00, best, 8);
+	poke(gr, g01, best, 9);
+	poke(gr, g10, best, 10);
+	poke(gr, g11, best, 11);
+	poke(gr, floor(dur), best, 12);
+	poke(gr, 1, best, 13);
+	poke(gr, 0, best, 14);
+	poke(gr, glv, best, 15);
+	poke(gr, 1 / max(dur, 1), best, 16);
+	poke(gr, gsub, best, 17);
+	// voice stealing: the next grain likely to be stolen fades out quickly (5 ms)
+	if (na >= 28) {
+		inst = 0.005 * fs;
+		nx = -1;
+		nrem = 100000000;
+		for (i = 0; i < 32; i += 1) {
+			if (i != best && peek(gr, i, 0) < 3) {
+				rem = peek(gr, i, 12);
+				if (rem < nrem) { nrem = rem; nx = i; }
+			}
+		}
+		if (nx >= 0 && nrem > inst) {
+			poke(gr, 1 / inst, nx, 14);
+			poke(gr, floor(peek(gr, nx, 13) * inst), nx, 12);
+		}
+	}
+}
+
+// ---------------- render the grains ----------------
+gl = 0;
+grr = 0;
+for (i = 0; i < 32; i += 1) {
+	st = peek(gr, i, 0);
+	if (st < 3 && !dmode) {
+		spd = peek(gr, i, 7);
+		gls = peek(gr, i, 15);
+		if (gls != 0) {
+			el = peek(gr, i, 17);
+			spd = spd * pow(2, gls * min(el * peek(gr, i, 16), 1) / 12);
+			poke(gr, el + 1, i, 17);
+		}
+		dl = peek(gr, i, 6) - spd + (frz ? 0 : 1);
+		if (dl < 0 || dl >= maxd) {
+			poke(gr, 3, i, 0);
+		} else {
+			poke(gr, dl, i, 6);
+			gph = peek(gr, i, 1);
+			env = 1;
+			if (st != 1) {
+				t = st == 0 ? gph : 1 - gph;
+				bs = st == 0 ? t : t * t * t * t;
+				env = bs + (t * t * (3 - 2 * t) - bs) * peek(gr, i, 5);
+			}
+			inc = peek(gr, i, 2 + st);
+			gph = gph + inc;
+			if (gph >= 1) {
+				tt = (gph - 1) / inc;
+				st = st + 1;
+				gph = st < 3 ? tt * peek(gr, i, 2 + st) : 0;
+			}
+			stv = peek(gr, i, 13) - peek(gr, i, 14);
+			if (stv <= 0) { st = 3; }
+			poke(gr, st, i, 0);
+			poke(gr, gph, i, 1);
+			poke(gr, stv, i, 13);
+			poke(gr, peek(gr, i, 12) - 1, i, 12);
+			dd = min(dl, maxd - dl);
+			env = env * max(stv, 0) * min(dd / 256, 1);
+			idx = head - dl;
+			a = peek(buf, idx, 0, interp="cubic", boundmode="wrap");
+			b = peek(buf, idx, 1, interp="cubic", boundmode="wrap");
+			gl = gl + env * (peek(gr, i, 8) * a + peek(gr, i, 9) * b);
+			grr = grr + env * (peek(gr, i, 10) * a + peek(gr, i, 11) * b);
+		}
+	}
+}
+// ---------------- delay mode (beads/dsp/delay_controller.cc, multitap_delay.h, tap.h) ----------------
+if (dmode) {
+	// T Rnd and Sh Rnd: slow random walks around Time and Shape (a new point every 2.5 s, smooth in between)
+	twp = twp + 0.4 / fs;
+	if (twp >= 1) { twp = twp - 1; twa = twb; twb = noise(); }
+	swp = swp + 0.4 / fs;
+	if (swp >= 1) { swp = swp - 1; swa = swb; swb = noise(); }
+	timew = clamp(time + trnd * (twa + (twb - twa) * twp * twp * (3 - 2 * twp)), 0, 1);
+	shapew = clamp(shape + shrnd * (swa + (swb - swa) * swp * swp * (3 - 2 * swp)), 0, 1);
+	dsh = dsh + 0.002 * (shapew * 0.995 - dsh);
+	dsp = dsp + 0.002 * (pow(2, pitch / 12) - dsp);
+	dbw = dbw + 0.002 * (size - dbw);
+	ddn = ddn + 0.0025 * (density - ddn);
+	synced = sync > 0.5 || latch < 0.5;
+	r0 = 1;
+	r1 = 0.77;
+	tg0 = 1;
+	tg1 = 0;
+	if (synced) {
+		// DelayClock::Process: ticks from Live's beat (Sync) or taps on Seed (Latch off)
+		cnext = cnext + 1;
+		cfade = min(cfade + cfinc, 1);
+		tk = sync > 0.5 && btick;
+		tp = srise && latch < 0.5;
+		if (tk || tp) {
+			if (cnext < 4 * fs) {
+				iv = cnext;
+				ja = 0.001 * fs;
+				big = abs(iv - ci1) > ja;
+				small = abs(cavg - ci1) > cjit * ja;
+				if (big) {
+					cjit = 1;
+					cavg = iv;
+				} else {
+					cavg = cavg + 0.1 * (iv - cavg);
+					cjit = max(0.05, cjit * 0.95);
+				}
+				csched = csched || tp || big || small;
+			}
+			cnext = 0;
+		}
+		if (csched && (tp || cfade >= 1)) {
+			crot = 1 - crot;
+			ci0 = ci1;
+			ci1 = cavg;
+			cfade = 0;
+			cfinc = clamp(2 / cavg, 1 / (0.25 * fs), 1 / (0.02 * fs));
+			csched = 0;
+		}
+		// Density picks two neighbouring ratios of the clock and crossfades them
+		rt = ddn * 20;
+		rix = min(floor(rt), 20);
+		rf = rt - rix;
+		rf = clamp((rf - 0.5) * (ddn < 0.5 ? 4 : 1.5) + 0.5, 0, 1);
+		ka = peek(kr, rix, 0);
+		kb = peek(kr, rix + 1, 0);
+		if (rix % 2 == 0) {
+			r0 = ka; r1 = kb; tg0 = 1 - rf; tg1 = rf;
+		} else {
+			r1 = ka; r0 = kb; tg1 = 1 - rf; tg0 = rf;
+		}
+	} else {
+		// free time: longest at the centre of Density, shorter towards both ends; above the centre an odd tap (x0.77)
+		ni = max(68, maxd * pow(2, -abs(ddn - 0.5) * 18));
+		lpk = clamp(10 / ni, 0.005, 0.7);
+		ci0 = ci0 + lpk * (ni - ci0);
+		ci1 = ci0;
+		cfade = 1;
+		crot = 0;
+		cnext = 1;
+		tmph = wrap(tmph + 0.17 / fs, 0, 1);
+		tmod = 0.5 + 0.5 * sin(TWOPI * tmph);
+		fto = clamp((ddn - 0.5) * 25, 0, 1) * (0.25 + 0.75 * tmod);
+		tg0 = 1 - fto * 0.2;
+		tg1 = fto * 0.8;
+	}
+	retrig = cfade == 0 && cnext == 0;
+	nii = 1 - crot;
+	iv0 = crot == 0 ? ci0 : ci1;
+	gk0 = crot == 1 ? cfade : 1 - cfade;
+	iv1 = crot == 0 ? ci1 : ci0;
+	gk1 = crot == 0 ? cfade : 1 - cfade;
+	if (frz) {
+		// slicer: play heads (and their slaves) loop slices of the frozen buffer, Time picks the slice
+		if (!dfz) {
+			for (i = 0; i < 8; i += 1) { poke(hd, 0, i, 1); }
+		}
+		if (retrig) {
+			for (i = 0; i < 2; i += 1) { poke(hd, 0, nii * 2 + i, 1); poke(hd, 0, nii * 2 + i + 4, 1); }
+		}
+		sis = sis + 0.0025 * (1.005 * timew - sis);
+		for (i = 0; i < 4; i += 1) {
+			k = floor(i / 2);
+			rr2 = i % 2;
+			ivk = k == 0 ? iv0 : iv1;
+			gkk = k == 0 ? gk0 : gk1;
+			rtk = rr2 == 0 ? r0 : r1;
+			tgk = rr2 == 0 ? tg0 : tg1;
+			remm = peek(hd, i, 1);
+			nh = -1;
+			midp = peek(hd, i, 2);
+			if (remm <= 0) { nh = i; } else if (remm == midp) { nh = i + 4; }
+			if (nh >= 0) {
+				sd = max(64, floor(ivk * rtk));
+				ns = max(1, floor(maxd / sd));
+				six = clamp(floor(sis * ns), 0, ns - 1);
+				poke(hd, sd * six + 68, nh, 0);
+				poke(hd, sd, nh, 1);
+				poke(hd, floor(sd / 2), nh, 2);
+				poke(hd, 0, nh, 3);
+				poke(hd, 1 / sd, nh, 4);
+				poke(hd, tgk * gkk, nh, 5);
+			}
+			for (sv2 = 0; sv2 < 2; sv2 += 1) {
+				h = i + 4 * sv2;
+				tix = 2 * i + sv2;
+				rm = peek(hd, h, 1);
+				if (rm <= 0) {
+					poke(dtap, 0, tix, 0);
+					poke(dtap, 0, tix, 1);
+				} else {
+					hp = peek(hd, h, 3);
+					hev = sv2 == 1 ? slaveenv(hp, dsh) : headenv(hp, dsh);
+					poke(dtap, min(peek(hd, h, 0) + rm, maxd), tix, 0);
+					poke(dtap, peek(hd, h, 5) * hev, tix, 1);
+					poke(hd, rm - 1, h, 1);
+					poke(hd, hp + peek(hd, h, 4), h, 3);
+				}
+			}
+		}
+	} else {
+		// multitap: Time = multiplier of the taps (x1 to x16, crossfaded), Shape = envelope of each repeat
+		if (dfz) {
+			for (i = 0; i < 8; i += 1) { poke(dtap, 0, i, 2); }
+		}
+		if (retrig) {
+			for (i = 0; i < 4; i += 1) { poke(dtap, 0, nii * 4 + i, 2); }
+		}
+		mlp = mlp + 0.01 * (1.005 * timew - mlp);
+		mu = clamp(mlp * 15 + 1, 1, 16);
+		mi = floor(mu);
+		mf = clamp(0.5 + 8 * (mu - mi - 0.5), 0, 1);
+		for (t = 0; t < 8; t += 1) {
+			k = floor(t / 4);
+			rr2 = floor(t / 2) % 2;
+			tp2 = t % 2;
+			ix = 2 * rr2 + ((mi % 2 == 1) ? tp2 : 1 - tp2) + k * 4;
+			ivk = k == 0 ? iv0 : iv1;
+			gkk = k == 0 ? gk0 : gk1;
+			rtk = rr2 == 0 ? r0 : r1;
+			tgk = rr2 == 0 ? tg0 : tg1;
+			dt = clamp(ivk * rtk * (mi + tp2), 68, maxd);
+			ep = peek(dtap, ix, 2);
+			env = tapenv(ep, dsh);
+			ep = ep + 1 / dt;
+			if (ep >= 1) { ep = ep - 1; }
+			poke(dtap, ep, ix, 2);
+			rfd = tp2 ? mf : 1 - mf;
+			poke(dtap, dt, ix, 0);
+			poke(dtap, tgk * rfd * gkk * env, ix, 1);
+		}
+	}
+	// MultitapDelay::Render: crossfade between the plain taps and the pitch-shifted ones (2048-sample window)
+	pg = clamp(100 * (abs(dsp - 1) - 0.01), 0, 1);
+	ml = 0;
+	mr = 0;
+	for (t = 0; t < 8; t += 1) {
+		dd = peek(dtap, t, 0);
+		ga = peek(dtap, t, 1);
+		if (dd > 0 && ga != 0) {
+			if (pg < 1) {
+				idx = head - dd;
+				ml = ml + ga * (1 - pg) * peek(buf, idx, 0, interp="cubic", boundmode="wrap");
+				mr = mr + ga * (1 - pg) * peek(buf, idx, 1, interp="cubic", boundmode="wrap");
+			}
+			if (pg > 0) {
+				pp = peek(dtap, t, 4) + (dsp - 1);
+				if (pp >= 2048) { pp = pp - 2048; } else if (pp < 0) { pp = pp + 2048; }
+				poke(dtap, pp, t, 4);
+				d2 = max(2049, dd + 1024);
+				q = pp + 1024;
+				if (q >= 2048) { q = q - 2048; }
+				tr = pp < 1024 ? pp / 1024 : 2 - pp / 1024;
+				h1 = head - (d2 - pp);
+				h2 = head - (d2 - q);
+				a1 = peek(buf, h1, 0, interp="cubic", boundmode="wrap");
+				b1 = peek(buf, h1, 1, interp="cubic", boundmode="wrap");
+				a2 = peek(buf, h2, 0, interp="cubic", boundmode="wrap");
+				b2 = peek(buf, h2, 1, interp="cubic", boundmode="wrap");
+				ml = ml + (a2 + (a1 - a2) * tr) * ga * pg;
+				mr = mr + (b2 + (b1 - b2) * tr) * ga * pg;
+			}
+		}
+	}
+	// bandwidth (Size in delay mode): low-pass on the left, high-pass on the right, neutral at the centre
+	amt = abs(2 * dbw - 1);
+	oct = dbw < 0.5 ? -7 + dbw * 10 : -8 + (dbw - 0.5) * 10;
+	fq = 0.49 * pow(2, oct);
+	qq = 1 + 16 * amt * fq;
+	wsq = amt * (2 - amt);
+	wam = wsq * (2 - wsq);
+	gg = tan(PI * fq);
+	rq = 1 / qq;
+	hh = 1 / (1 + rq * gg + gg * gg);
+	hpl = (ml - rq * s1l - gg * s1l - s2l) * hh;
+	bpl = gg * hpl + s1l;
+	s1l = gg * hpl + bpl;
+	lpl = gg * bpl + s2l;
+	s2l = gg * bpl + lpl;
+	hpr = (mr - rq * s1r - gg * s1r - s2r) * hh;
+	bpr = gg * hpr + s1r;
+	s1r = gg * hpr + bpr;
+	lpr = gg * bpr + s2r;
+	s2r = gg * bpr + lpr;
+	wl = dbw < 0.5 ? lpl : hpl;
+	wr = dbw < 0.5 ? lpr : hpr;
+	gl = ml + (wl - ml) * wam;
+	grr = mr + (wr - mr) * wam;
+}
+dfz = frz;
+if (m < 3) {
+	ol1 = ol1 + kc * (gl - ol1);
+	or1 = or1 + kc * (grr - or1);
+	ol2 = ol2 + kc * (ol1 - ol2);
+	or2 = or2 + kc * (or1 - or2);
+	gl = ol2;
+	grr = or2;
+}
+// feedback signal: DC blocker (40 Hz) then the one-pole of the resolution
+kdc = 1 - exp(-TWOPI * 40 / fs);
+dcl = dcl + kdc * (gl - dcl);
+dcr = dcr + kdc * (grr - dcr);
+prevl = prevl + lpc * ((gl - dcl) - prevl);
+prevr = prevr + lpc * ((grr - dcr) - prevr);
+
+// ---------------- dry/wet (the dry signal also goes through the media) ----------------
+dryl = xl;
+dryr = xr;
+if (m == 2) {
+	dryl = floor(clamp(xl, -1, 1) * 4096) / 4096;
+	dryr = floor(clamp(xr, -1, 1) * 4096) / 4096;
+} else if (m == 0) {
+	a = clamp(xl, -1, 1);
+	b = clamp(xr, -1, 1);
+	a = floor(sign(a) * log(1 + 255 * abs(a)) / log(256) * 127 + 0.5) / 127;
+	b = floor(sign(b) * log(1 + 255 * abs(b)) / log(256) * 127 + 0.5) / 127;
+	dryl = sign(a) * (pow(256, abs(a)) - 1) / 255;
+	dryr = sign(b) * (pow(256, abs(b)) - 1) / 255;
+}
+dw = sdw;
+kd = (1 - dw) * (1 + dw) * 0.75;
+kw = dw * (2 - dw) * 1.5 * wetfade;
+yl = kd * dryl + kw * gl;
+yr = kd * dryr + kw * grr;
+
+// ---------------- wow and flutter (dirty tape) ----------------
+if (m == 0) {
+	if (rmf == 0) { rmf = 0.125 / fs; }
+	rmprev = rmph;
+	rmph = rmph + rmf;
+	if (rmph >= 1) { rmph = rmph - 1; }
+	rm = 0.5 + 0.5 * sin(TWOPI * rmph);
+	if (rmph >= 0.25 && rmprev < 0.25) { rmf = (0.05 + (noise() + 1) * 0.5 * 0.2) / fs; }
+	fmw = 0.5 + 1.5 * rm * rm;
+	amt = 1 - 0.4 * rm;
+	wowph = wrap(wowph + 0.23 / fs * fmw, 0, 1);
+	flph = wrap(flph + 1.99 / fs, 0, 1);
+	wow = 0.5 + 0.5 * sin(TWOPI * wowph);
+	flt = 0.5 + 0.5 * sin(TWOPI * flph);
+	wd = (1 + (105 * wow + 17 * flt) * amt) * fs / 24000;
+	wfl.write(yl);
+	wfr.write(yr);
+	yl = wfl.read(wd, interp="linear");
+	yr = wfr.read(wd, interp="linear");
+} else {
+	wfl.write(yl);
+	wfr.write(yr);
+}
+
+// ---------------- pre-reverb limiter ----------------
+pk = min(max(abs(yl), abs(yr)), 40);
+lim2 = lim2 + (pk - lim2) * (pk > lim2 ? 0.1 : 1 / (fs * 4));
+lim2b = lim2b + (lim2 - lim2b) * (lim2 > lim2b ? 0.5 : 1 / (fs * 4));
+gn = lim2b <= 0.9 ? 1 : 0.9 / lim2b;
+yl = yl * gn;
+yr = yr * gn;
+
+// ---------------- reverb (beads/dsp/fx/reverb.h, FxEngine semantics) ----------------
+caveman = m != 3;
+rr = srev;
+rmix = rr * rr * 0.9;
+rt3 = rr * rr * rr;
+krt = caveman ? 0.45 + 0.5 * rt3 : 0.3 + 0.6 * rt3;
+klp = caveman ? 0.4 : (m == 2 ? 0.75 : 0.6);
+kap = 0.625;
+ig = 0.2 * (1 - 0.333 * krt);
+og = 0.4 / ig;
+ssq = rmix * (2 - rmix);
+send = ssq * (2 - ssq) * ig;
+rdry = (1 - rmix) * (1 + rmix);
+rwp = rwp - 1;
+if (rwp < 0) { rwp = rwp + 32768; }
+lfo1 = wrap(lfo1 + 0.5 / fs, 0, 1);
+lfo2 = wrap(lfo2 + 0.3 / fs, 0, 1);
+l1 = 0.5 + 0.5 * cos(TWOPI * lfo1);
+l2 = 0.5 + 0.5 * cos(TWOPI * lfo2);
+// smear inside ap1
+o = 10 + 80 * l1;
+oi = floor(o);
+of = o - oi;
+a = peek(rv, rwp + oi, 0, boundmode="wrap");
+b = peek(rv, rwp + oi + 1, 0, boundmode="wrap");
+acc = a + (b - a) * of;
+poke(rv, acc, wrap(rwp + 100, 0, 32768), 0);
+acc = (yl + yr) * send;
+// four input all-passes
+r = peek(rv, rwp + 0 + 149, 0, boundmode="wrap");
+acc = acc + r * kap;
+poke(rv, acc, wrap(rwp + 0, 0, 32768), 0);
+acc = acc * -kap + r;
+r = peek(rv, rwp + 151 + 213, 0, boundmode="wrap");
+acc = acc + r * kap;
+poke(rv, acc, wrap(rwp + 151, 0, 32768), 0);
+acc = acc * -kap + r;
+r = peek(rv, rwp + 366 + 318, 0, boundmode="wrap");
+acc = acc + r * kap;
+poke(rv, acc, wrap(rwp + 366, 0, 32768), 0);
+acc = acc * -kap + r;
+r = peek(rv, rwp + 686 + 526, 0, boundmode="wrap");
+acc = acc + r * kap;
+poke(rv, acc, wrap(rwp + 686, 0, 32768), 0);
+acc = acc * -kap + r;
+apout = acc;
+// left tank
+o = 6261 + 50 * l2;
+oi = floor(o);
+of = o - oi;
+a = peek(rv, rwp + 15314 + oi, 0, boundmode="wrap");
+b = peek(rv, rwp + 15314 + oi + 1, 0, boundmode="wrap");
+acc = apout + (a + (b - a) * of) * krt;
+rlp1 = rlp1 + klp * (acc - rlp1);
+acc = rlp1;
+r = peek(rv, rwp + 1214 + 2181, 0, boundmode="wrap");
+acc = acc + r * -kap;
+poke(rv, acc, wrap(rwp + 1214, 0, 32768), 0);
+acc = acc * kap + r;
+r = peek(rv, rwp + 3397 + 2689, 0, boundmode="wrap");
+acc = acc + r * kap;
+poke(rv, acc, wrap(rwp + 3397, 0, 32768), 0);
+acc = acc * -kap + r;
+poke(rv, acc, wrap(rwp + 6088, 0, 32768), 0);
+wetl = acc;
+// right tank
+o = 4460 + 40 * l1;
+oi = floor(o);
+of = o - oi;
+a = peek(rv, rwp + 6088 + oi, 0, boundmode="wrap");
+b = peek(rv, rwp + 6088 + oi + 1, 0, boundmode="wrap");
+acc = apout + (a + (b - a) * of) * krt;
+rlp2 = rlp2 + klp * (acc - rlp2);
+acc = rlp2;
+r = peek(rv, rwp + 10590 + 2524, 0, boundmode="wrap");
+acc = acc + r * kap;
+poke(rv, acc, wrap(rwp + 10590, 0, 32768), 0);
+acc = acc * -kap + r;
+r = peek(rv, rwp + 13116 + 2196, 0, boundmode="wrap");
+acc = acc + r * -kap;
+poke(rv, acc, wrap(rwp + 13116, 0, 32768), 0);
+acc = acc * kap + r;
+poke(rv, acc, wrap(rwp + 15314, 0, 32768), 0);
+wetr = acc;
+yl = yl * rdry + wetl * og;
+yr = yr * rdry + wetr * og;
+
+// ---------------- output limiter and level ----------------
+pk = min(max(abs(yl), abs(yr)), 40);
+lim3 = lim3 + (pk - lim3) * (pk > lim3 ? 0.1 : 1 / (fs * 6));
+lim3b = lim3b + (lim3 - lim3b) * (lim3 > lim3b ? 0.5 : 1 / (fs * 6));
+gn = lim3b <= 0.9 ? 1 : 0.9 / lim3b;
+out1 = yl * gn * slev;
+out2 = yr * gn * slev;
+out3 = w;
+out4 = maxd;

@@ -1,0 +1,15 @@
+{ "engine": "graindelay.genexpr", "sr": 44100, "seconds": 7, "outs": 4,
+  "buffers": [{"name":"buf","samps":393600,"chans":2}],
+  "inputs": {"in1":"peek(cmpsrc, cmpn, 0)","in2":"peek(cmpsrc, cmpn, 1)","in3":"wrap(cmpn * 2.137 / samplerate, 0, 1)"},
+  "cases": [
+    {"name":"Grain, valori di partenza"},
+    {"name":"Grain, rovescio, Pitch, Gliss","set":{"size":0.2,"pitch":7,"gliss":-5,"shape":0.8,"feedback":0.6,"reverb":0.5,"density":0.2}},
+    {"name":"Grain fitti, Clean tape","set":{"media":1,"density":0.08,"size":0.9,"shape":0.2,"feedback":0.4}},
+    {"name":"Grain, Dirty tape (senza caso)","set":{"media":0,"density":0.25,"feedback":0.3},"until":1.95},
+    {"name":"Grain con Sync","set":{"sync":1,"ratioi":5,"pitch":-12,"media":2}},
+    {"name":"Delay libero","set":{"mode":1,"density":0.35,"time":0.2,"feedback":0.5}},
+    {"name":"Delay con Sync, Pitch, Tone","set":{"mode":1,"sync":1,"density":0.3,"pitch":5,"size":0.8,"reverb":0.3,"shape":0.3}},
+    {"name":"Delay, Freeze a 4 s","set":{"mode":1,"density":0.4,"time":0.6,"shape":0.7},"replace":[["frz = freeze > 0.5;","frz = cmpn > 4 * samplerate;"]]},
+    {"name":"Delay, 4 rapporti e Vintage","set":{"mode":1,"sync":1,"density":0.42,"media":2,"feedback":0.7,"shape":0.1,"time":0.5}},
+    {"name":"Delay libero, Pitch e Tone","set":{"mode":1,"density":0.3,"pitch":5,"size":0.8,"shape":0.3}}
+  ] }

@@ -1,0 +1,16 @@
+add_executable(clap_check clap_check.cpp)
+target_include_directories(clap_check PRIVATE ${CMAKE_SOURCE_DIR}/libs/clap-juce-extensions/clap-libs/clap/include)
+target_compile_definitions(clap_check PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+juce_add_console_app(vst3_check)
+target_sources(vst3_check PRIVATE vst3_check.cpp)
+target_compile_definitions(vst3_check PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 NOMINMAX)
+target_link_libraries(vst3_check PRIVATE juce::juce_audio_processors juce::juce_recommended_config_flags)
+
+# Prove di un plug-in senza DAW: lo stesso codice del plug-in dentro un programma da riga di comando
+function(cex_plugin_test TARGET NAME)
+    juce_add_console_app(${TARGET})
+    target_sources(${TARGET} PRIVATE ${ARGN})
+    target_compile_definitions(${TARGET} PRIVATE JucePlugin_Name="${NAME}" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 NOMINMAX)
+    target_link_libraries(${TARGET} PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
+endfunction()
+cex_plugin_test(graindelay_test "Cex GrainDelay" graindelay_test.cpp ../plugins/graindelay/Processor.cpp ../plugins/graindelay/Editor.cpp)

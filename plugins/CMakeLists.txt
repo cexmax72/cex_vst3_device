@@ -1,0 +1,19 @@
+# Un plug-in per cartella, in VST3 e CLAP
+function(cex_plugin TARGET NAME CODE SYNTH)
+    cmake_parse_arguments(A "" "" "SOURCES;CLAP_FEATURES;VST3_CATEGORIES" ${ARGN})
+    juce_add_plugin(${TARGET}
+        COMPANY_NAME "Cex" PLUGIN_MANUFACTURER_CODE Cexx PLUGIN_CODE ${CODE}
+        BUNDLE_ID "it.cex.${TARGET}" PRODUCT_NAME "${NAME}" FORMATS VST3 VERSION 1.0.0
+        VST3_CATEGORIES ${A_VST3_CATEGORIES} IS_SYNTH ${SYNTH} NEEDS_MIDI_INPUT ${SYNTH} NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
+        COPY_PLUGIN_AFTER_BUILD FALSE)
+    target_sources(${TARGET} PRIVATE ${A_SOURCES})
+    target_compile_definitions(${TARGET} PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=$<BOOL:${SYNTH}>)
+    target_link_libraries(${TARGET} PRIVATE juce::juce_audio_utils
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+    clap_juce_extensions_plugin(TARGET ${TARGET} CLAP_ID "it.cex.${TARGET}" CLAP_FEATURES ${A_CLAP_FEATURES})
+endfunction()
+
+cex_plugin(CexGrainDelay "Cex GrainDelay" CxGd FALSE
+    SOURCES graindelay/Processor.cpp graindelay/Editor.cpp
+    CLAP_FEATURES audio-effect delay granular stereo VST3_CATEGORIES Fx Delay)

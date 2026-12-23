@@ -5,7 +5,9 @@ Aggiornata il 23/12/2026. I device Max for Live restano come sono: i plug-in si 
 ## Decisioni
 
 - **I modulatori non diventano plug-in.** I cinque motori (TideMod, RandomMod, Segments, Keyframer, Euclid) diventano modulazioni interne degli instrument.
+- **Nomi:** "Cex" più il nome del device, senza `audio`, `instr` e `midi` (Cex GrainDelay, Cex Dynamics, Cex AmenBreak). Conductor e Part diventano Cex Conductor. I device Max for Live tengono i loro nomi.
 - **Interfacce nuove:** per ogni plug-in almeno tre ipotesi, una da approvare prima di costruire. Testi in inglese.
+- **Prove a mano alla fine:** l'utente prova tutti i plug-in in Live e Bitwig quando sono costruiti tutti (deciso il 23/12/2026). Fino ad allora valgono i controlli automatici e il confronto del suono con i device M4L, e la fase 0 resta aperta.
 - **Un solo codice** per VST3 e CLAP: JUCE e CMake, motore audio in C++ senza JUCE.
 
 ## Modulazioni interne
@@ -26,8 +28,8 @@ Da decidere nel mockup: quanti motori insieme, come si collega un'uscita a un pa
 
 | Fase | Cosa | Finita quando |
 |---|---|---|
-| 0. Prove | Plug-in minimi: CLAP con JUCE 9, uscita MIDI, clip trascinata, Launchpad, Roto-Control | Sappiamo cosa funziona in Live e in Bitwig |
-| 1. Pilota | `cex_audio_GrainDelay` e la libreria comune: pannello, snapshot, sync, prove automatiche | Suona come il device M4L nei due formati |
+| 0. Prove | Plug-in minimi: CLAP con JUCE 9, uscita MIDI, clip trascinata, Launchpad, Roto-Control | Preparata; si chiude dopo le prove a mano su tutti i plug-in |
+| 1. Pilota | `Cex GrainDelay` e la libreria comune: pannello, snapshot, sync, prove automatiche | Costruito il 23/12/2026, suona come il device M4L; restano le prove a mano |
 | 2. Effetti | Dynamics, Filter, Reverb, ModalFx, CrossMod, Resonator, Granular, Spectral | 9 effetti |
 | 3. Instrument con motore nostro | Modulazioni interne, poi TableOsc, Additive, Gendy, Pulsar, Terrain, Ambient | 6 instrument |
 | 4. Instrument da codice MIT | MacroVoice, Strings, ShapeOsc, ModalVoice, TideOsc, Wavetable, HarmOsc | 13 instrument |
@@ -35,7 +37,7 @@ Da decidere nel mockup: quanti motori insieme, come si collega un'uscita a un pa
 | 6. MIDI | Permute, RandomSeq, DrumMap, Conductor e Part uniti | 4 plug-in, soprattutto per Bitwig |
 | 7. Distribuzione | Installer, licenze, manuale | Se si decide di pubblicarli |
 
-In totale 28 plug-in. Per ognuno: tre ipotesi di interfaccia, costruzione, confronto del suono con il device M4L, controllo con pluginval e clap-validator, prova in Live e Bitwig.
+In totale 28 plug-in. Per ognuno: tre ipotesi di interfaccia, costruzione, confronto del suono con il device M4L, controlli automatici sui due formati. Le prove in Live e Bitwig si fanno insieme, alla fine.
 
 ## Cosa cambia rispetto a Max for Live
 
@@ -52,8 +54,8 @@ In totale 28 plug-in. Per ognuno: tre ipotesi di interfaccia, costruzione, confr
 
 ## Licenze da tenere presenti
 
-- **JUCE:** AGPLv3 oppure licenza commerciale JUCE. Da scegliere prima di pubblicare codice o plug-in.
-- **CLAP** e **clap-juce-extensions:** MIT. Il README delle estensioni parla di JUCE 6, 7 e 8: con JUCE 9 è da provare.
+- **JUCE:** usato con AGPLv3, scelta il 23/12/2026: tutto il repository è AGPLv3. Per plug-in a codice chiuso servirebbe la licenza JUCE.
+- **CLAP** e **clap-juce-extensions:** MIT. Con JUCE 9.0.6 funzionano (vedi [fase 0](FASE0.md)).
 - **VST3 SDK:** MIT dalla versione 3.8.
 - **Codice Mutable Instruments** per STM32: MIT, con la nota di copyright. **Grids** (DrumMap) è GPL 3.
 - **Codice esportato da gen~:** licenza Cycling '74 oppure GPL 3. Il codice scritto da noi in C++ non ne dipende.
