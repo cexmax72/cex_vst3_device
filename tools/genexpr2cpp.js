@@ -209,7 +209,7 @@ o += `\t// Azzera lo stato (non i parametri); da chiamare fuori dal thread audio
 o += `\tvoid seedNoise(uint32_t s) noexcept { rng.seed(s); }\n`;
 o += `\tvoid tick(const double* in, double* out) noexcept\n\t{\n\t\t[[maybe_unused]] const double ${Array.from({ length: Math.max(1, nIn) }, (_, i) => `v_in${i + 1} = ${i < nIn ? `in[${i}]` : '0.0'}`).join(', ')};\n\t\tdouble ${Array.from({ length: nOut }, (_, i) => `v_out${i + 1} = 0.0`).join(', ')};\n`;
 for (let i = 0; i < L.length; i += 10) o += `\t\tdouble ${L.slice(i, i + 10).map(n => ID(n) + ' = 0.0').join(', ')};\n`;
-o += body.map(s => S(s, 2)).join('') + `\t\t${Array.from({ length: nOut }, (_, i) => `out[${i}] = v_out${i + 1};`).join(' ')}\n\t}\n\n\t// Stato interno: pubblico perche' il pannello ne mostra una copia\n`;
+o += decl.Delay.map(d => `\t\tm_${d.n}.step();\n`).join('') + body.map(s => S(s, 2)).join('') + `\t\t${Array.from({ length: nOut }, (_, i) => `out[${i}] = v_out${i + 1};`).join(' ')}\n\t}\n\n\t// Stato interno: pubblico perche' il pannello ne mostra una copia\n`;
 for (const f of Object.values(funcs)) {
 	scope = new Set(f.a);
 	const n = nret(f.b), lo = [...locals(f.b)].filter(x => !f.a.includes(x));

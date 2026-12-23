@@ -128,14 +128,15 @@ struct Buffer
 	}
 };
 
-// Linea di ritardo: si scrive una volta per campione, poi read(0) e' il campione appena scritto
+// Linea di ritardo: step() a inizio campione, poi si scrive una volta. read(t) e' il campione di t campioni fa, prima o dopo la scrittura
 template <int N>
 class Delay
 {
 public:
 	Delay() : d((size_t) N, 0.0) {}
 	void clear() { std::fill(d.begin(), d.end(), 0.0); w = 0; }
-	void write(double x) noexcept { w = w + 1 >= N ? 0 : w + 1; d[(size_t) w] = fixdenorm(x); }
+	void step() noexcept { w = w + 1 >= N ? 0 : w + 1; }
+	void write(double x) noexcept { d[(size_t) w] = fixdenorm(x); }
 	template <Interp I> double read(double t) const noexcept
 	{
 		const double pos = (double) w - clamp(t, 0.0, (double) N - (I == Interp::None ? 1 : I == Interp::Linear ? 2 : 3));

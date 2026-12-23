@@ -1,0 +1,34 @@
+// cex_audio_Reverb v2 - pre-delay of both models (gen~). "pd <ms>" comes from rv_predly.js (free or in time with Live).
+// A new time fades in over 30 ms, so there is no pitch glide. With 0 ms the input passes as it is.
+// in1, in2: input    out1, out2: delayed input
+
+Delay dl(524288);
+Delay dr(524288);
+Param pd(0, min=0, max=4000);
+History a(0);
+History b(0);
+History x(1);
+
+t = min(floor(pd * 0.001 * samplerate), 524000);
+if (x >= 1 && t != b) {
+	a = b;
+	b = t;
+	x = 0;
+}
+x = min(x + 1 / (0.03 * samplerate), 1);
+la = in1;
+ra = in2;
+lb = in1;
+rb = in2;
+if (a > 0) {
+	la = dl.read(a);
+	ra = dr.read(a);
+}
+if (b > 0) {
+	lb = dl.read(b);
+	rb = dr.read(b);
+}
+dl.write(in1);
+dr.write(in2);
+out1 = la + (lb - la) * x;
+out2 = ra + (rb - ra) * x;

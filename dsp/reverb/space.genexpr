@@ -1,0 +1,208 @@
+// cex_audio_Reverb v2 - gen~ engine of the model "Space".
+// A reverb with variable size, random modulation and a pitch shifter inside the loop. Topology (four all-pass diffusers,
+// then a loop of two halves with two all-passes and a long delay each), lengths and pitch shifter come from the
+// Oliverb of the Parasites firmware (clouds/dsp/fx/oliverb.h, Matthias Puech; Copyright 2014 Emilie Gillet, MIT licence).
+// Differences: 32-bit memory instead of 16; times and filters follow the sample rate (the original is made for 32 kHz);
+// the modulation never pushes a short delay to its end; with Pitch the plain tail stays under the shifted one, so the
+// shimmer lasts as long as Time says (the original feeds back only the shifted signal, which soon leaves the audible range); Freeze turns off pitch, modulation, filters and limiter and
+// uses whole-sample delays, so the tail stays as it is.
+// With the model Classic this engine does not run: it only passes in3 and in4, and its memory is cleared.
+// in1, in2: input    in3, in4: output of the model Classic    out1, out2: wet signal
+
+softlim(v) {
+	c = clamp(v, -3, 3);
+	return c * (27 + c * c) / (27 + 9 * c * c);
+}
+// reading offset: length x size, moved by m (never by more than 45 %); whole samples when frozen
+ofs(len, s, m, f) {
+	o = (len - 1) * s;
+	lim = 0.45 * o;
+	o = clamp(o + clamp(m, 0 - lim, lim), 2, len - 1);
+	if (f > 0.999) o = floor(o + 0.5);
+	return o;
+}
+
+Data mem(131072);          // ring with the ten delays (bases below are for 32 kHz)
+Data lfo(40);              // 8 random LFOs: 0-7 from, 8-15 to, 16-23 phase, 24-31 direction, 32-39 value
+Param model(0, min=0, max=1);
+Param size(0.7, min=0, max=1);
+Param pitch(0, min=-12, max=12);
+Param tone(0, min=-1, max=1);
+Param modamt(0.25, min=0, max=1);
+Param modrate(0.5, min=0.01, max=10);
+Param time(0.55, min=0, max=1.25);
+Param diff(0.62, min=0, max=1);
+Param damp(0.4, min=0, max=1);
+Param lowcut(0.15, min=0, max=1);
+Param freeze(0, min=0, max=1);
+History wp(0);
+History fade(0);
+History clean(131072);
+History cnt(0);
+History sz(0.7);
+History fz(0);
+History am(0);
+History kp(0.6);
+History dc(0.5);
+History lc(0.5);
+History hc(0.01);
+History pa(0);
+History ps(0);
+History lp1(0);
+History lp2(0);
+History hp1(0);
+History hp2(0);
+History tkp(0.6);
+History tdc(0.5);
+History tlc(0.5);
+History thc(0.01);
+History rat(1);
+
+rs = samplerate / 32000;
+sl = 0;
+sr = 0;
+run = 0;
+if (model > 0 && clean >= 131072) run = 1;
+if (fade > 0) run = 1;
+if (run > 0) fade = clamp(fade + (model * 2 - 1) / (0.02 * samplerate), 0, 1);
+
+if (run > 0) {
+	// targets, every 32 samples
+	if (cnt <= 0) {
+		cnt = 32;
+		tkp = 0.3 + 0.5 * diff;
+		tdc = time + 0.15 * abs(pitch) / 24;                        // the two heads of the pitch shifter lose some level
+		dp = 1 - (1 - damp) * (1 + min(tone, 0));                   // Tone to the left = more Damping
+		lw = 1 - (1 - lowcut) * (1 - max(tone, 0));                 // Tone to the right = more Low Cut
+		tlc = 1 - pow(0.07 + 0.9 * dp, 1 / rs);
+		thc = 1 - pow(0.995 - 0.2 * lw * lw, 1 / rs);
+		rat = pow(2, pitch / 12);
+	}
+	cnt = cnt - 1;
+	k1 = 1 / (0.05 * samplerate);
+	k2 = 1 / (0.01 * samplerate);
+	sz = sz + (0.05 + 0.94 * size - sz) * k1;
+	fz = clamp(fz + (freeze * 2 - 1) * k2 * 0.5, 0, 1);
+	nf = 1 - fz;
+	am = am + (modamt * modamt * 300 * rs * nf - am) * k2;
+	kp = kp + (tkp - kp) * k2;
+	dc = dc + (tdc + (1 - tdc) * fz - dc) * k2;
+	lc = lc + (tlc - lc) * k2;
+	hc = hc + (thc - hc) * k2;
+	pt = clamp((abs(pitch) - 0.3) / 0.4, 0, 1);                    // around 0 the normal delays, then the pitch shifter
+	pa = pa + (pt * nf - pa) * k2;
+	if (fz >= 1) {                                                 // exactly lossless
+		am = 0;
+		pa = 0;
+		dc = 1;
+	}
+
+	// eight smooth random LFOs
+	for (j = 0; j < 8; j += 1) {
+		v0 = peek(lfo, j, 0);
+		v1 = peek(lfo, j + 8, 0);
+		p = peek(lfo, j + 16, 0) + 2 * modrate / samplerate / max(abs(v1 - v0), 0.1);
+		if (p >= 1) {
+			p = 0;
+			v0 = v1;
+			dir = 1 - peek(lfo, j + 24, 0);
+			rn = 0.3 + 0.7 * abs(noise());
+			if (dir > 0.5) v1 = v0 + (1 - v0) * rn;
+			else v1 = v0 - (1 + v0) * rn;
+			poke(lfo, v0, j, 0);
+			poke(lfo, v1, j + 8, 0);
+			poke(lfo, dir, j + 24, 0);
+		}
+		poke(lfo, p, j + 16, 0);
+		poke(lfo, v0 + (v1 - v0) * (0.5 - 0.5 * cos(PI * p)), j + 32, 0);
+	}
+
+	wp = wp - 1;
+	if (wp < 0) wp = 131071;
+
+	// pitch shifter: two reading heads that cross-fade, in the long delays
+	wn = (128 + 3282 * sz) * rs;
+	ps = ps + (1 - rat) / wn;
+	ps = ps - floor(ps);
+	ph = ps + 0.5;
+	ph = ph - floor(ph);
+	tr = sin(PI * ps);
+	tr = tr * tr;
+	h1 = max(ps * wn, 2);
+	h2 = max(ph * wn, 2);
+
+	// input: four diffusers
+	x = (in1 + in2) * 0.5 * nf;
+	d = peek(mem, wp + floor(0 * rs) + ofs(113 * rs, sz, am * peek(lfo, 32), fz), 0, interp="spline", boundmode="wrap");
+	w = x + kp * d;
+	poke(mem, w, wrap(wp + floor(0 * rs) + 0, 0, 131072), 0);
+	x = d - kp * w;
+	d = peek(mem, wp + floor(122 * rs) + ofs(162 * rs, sz, am * peek(lfo, 33), fz), 0, interp="spline", boundmode="wrap");
+	w = x + kp * d;
+	poke(mem, w, wrap(wp + floor(122 * rs) + 0, 0, 131072), 0);
+	x = d - kp * w;
+	d = peek(mem, wp + floor(293 * rs) + ofs(241 * rs, sz, am * peek(lfo, 34), fz), 0, interp="spline", boundmode="wrap");
+	w = x + kp * d;
+	poke(mem, w, wrap(wp + floor(293 * rs) + 0, 0, 131072), 0);
+	x = d - kp * w;
+	d = peek(mem, wp + floor(543 * rs) + ofs(399 * rs, sz, am * peek(lfo, 35), fz), 0, interp="spline", boundmode="wrap");
+	w = x + kp * d;
+	poke(mem, w, wrap(wp + floor(543 * rs) + 0, 0, 131072), 0);
+	x = d - kp * w;
+	apo = x;
+
+	// left half of the loop
+	d = peek(mem, wp + floor(10274 * rs) + ofs(4782 * rs, sz, am * peek(lfo, 36), fz), 0, interp="spline", boundmode="wrap");
+	u = peek(mem, wp + floor(10274 * rs) + h1, 0, interp="spline", boundmode="wrap");
+	g = peek(mem, wp + floor(10274 * rs) + h2, 0, interp="spline", boundmode="wrap");
+	x = apo + dc * (d * (1 - 0.15 * pa) + (u * tr + g * (1 - tr)) * 0.55 * pa);
+	lp1 = lp1 + lc * (x - lp1);
+	x = x * fz + lp1 * nf;
+	hp1 = hp1 + hc * (x - hp1);
+	x = x - hp1 * nf;
+	x = x * fz + softlim(x) * nf;
+	d = peek(mem, wp + floor(951 * rs) + ofs(1253 * rs, sz, am * peek(lfo, 37), fz), 0, interp="spline", boundmode="wrap");
+	w = x - kp * d;
+	poke(mem, w, wrap(wp + floor(951 * rs) + 0, 0, 131072), 0);
+	x = d + kp * w;
+	d = peek(mem, wp + floor(2213 * rs) + ofs(1738 * rs, sz, 0, fz), 0, interp="spline", boundmode="wrap");
+	w = x + kp * d;
+	poke(mem, w, wrap(wp + floor(2213 * rs) + 0, 0, 131072), 0);
+	x = d - kp * w;
+	poke(mem, clamp(x, -4, 4), wrap(wp + floor(3960 * rs) + 0, 0, 131072), 0);
+	sl = x;
+
+	// right half
+	d = peek(mem, wp + floor(3960 * rs) + ofs(3411 * rs, sz, am * peek(lfo, 38), fz), 0, interp="spline", boundmode="wrap");
+	u = peek(mem, wp + floor(3960 * rs) + h1, 0, interp="spline", boundmode="wrap");
+	g = peek(mem, wp + floor(3960 * rs) + h2, 0, interp="spline", boundmode="wrap");
+	x = apo + dc * (d * (1 - 0.15 * pa) + (u * tr + g * (1 - tr)) * 0.55 * pa);
+	lp2 = lp2 + lc * (x - lp2);
+	x = x * fz + lp2 * nf;
+	hp2 = hp2 + hc * (x - hp2);
+	x = x - hp2 * nf;
+	x = x * fz + softlim(x) * nf;
+	d = peek(mem, wp + floor(7380 * rs) + ofs(1513 * rs, sz, am * peek(lfo, 39), fz), 0, interp="spline", boundmode="wrap");
+	w = x + kp * d;
+	poke(mem, w, wrap(wp + floor(7380 * rs) + 0, 0, 131072), 0);
+	x = d - kp * w;
+	d = peek(mem, wp + floor(8902 * rs) + ofs(1363 * rs, sz, 0, fz), 0, interp="spline", boundmode="wrap");
+	w = x - kp * d;
+	poke(mem, w, wrap(wp + floor(8902 * rs) + 0, 0, 131072), 0);
+	x = d + kp * w;
+	poke(mem, clamp(x, -4, 4), wrap(wp + floor(10274 * rs) + 0, 0, 131072), 0);
+	sr = x;
+	clean = 0;
+}
+else if (clean < 131072) {                                      // asleep: no old tail when the model comes back
+	for (i = 0; i < 32; i += 1) { poke(mem, 0, clean + i, 0); }
+	clean = clean + 32;
+	lp1 = 0;
+	lp2 = 0;
+	hp1 = 0;
+	hp2 = 0;
+}
+
+og = 1.1;                                                         // same level as Classic
+out1 = in3 + (softlim(sl * og) - in3) * fade;
+out2 = in4 + (softlim(sr * og) - in4) * fade;

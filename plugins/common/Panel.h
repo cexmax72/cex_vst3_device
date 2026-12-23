@@ -27,13 +27,13 @@ inline void frame(G& g, float x, float y, float w, float h, const juce::String& 
 	g.setColour(rgb(y < 100 ? 0x3e4246 : 0x363a3e)); g.fillRect(x + 14, y - 8, juce::GlyphArrangement::getStringWidth(f, s) + 14, 16.0f); text(g, s, x + 21, y + .5f, f, ivory, 1);
 }
 // la cornice dello schermo grande, alta h
-inline void bezel(G& g, float h) { g.setColour(rgb(0x1a1b1d)); g.fillRoundedRectangle(36, 54, 640, h, 14); g.setColour(glass); g.fillRoundedRectangle(48, 66, 616, h - 24, 8); }
+inline void bezel(G& g, float h, float w = 640) { g.setColour(rgb(0x1a1b1d)); g.fillRoundedRectangle(36, 54, w, h, 14); g.setColour(glass); g.fillRoundedRectangle(48, 66, w - 24, h - 24, 8); }
 inline void lcd(G& g, juce::Rectangle<float> r) { g.setColour(glass); g.fillRoundedRectangle(r, 4); }
 // barra a 28 segmenti da -48 a +6 dB
-inline void levelBar(G& g, float x, float y, float peak, float step = 7.2f)
+inline void levelBar(G& g, float x, float y, float peak, float step = 7.2f, int n = 28)
 {
 	const float v = dbOf(peak);
-	for (int i = 0; i < 28; ++i) { const float d = -48 + (float) i * 54 / 28; g.setColour(v > d ? rgb(d >= 0 ? 0xff5a3a : d > -9 ? 0xffc23a : 0x5fe08e) : offBar); g.fillRect(x + (float) i * step, y, step * .75f, 9.0f); }
+	for (int i = 0; i < n; ++i) { const float d = -48 + (float) i * 54 / (float) n; g.setColour(v > d ? rgb(d >= 0 ? 0xff5a3a : d > -9 ? 0xffc23a : 0x5fe08e) : offBar); g.fillRect(x + (float) i * step, y, step * .75f, 9.0f); }
 }
 inline void glowLine(G& g, const juce::Path& p, C c, float w = 2)
 {
@@ -79,9 +79,10 @@ struct Dial : cex::KnobBase
 // ---- tasti
 inline void drawKey(G& g, juce::Rectangle<float> b, const juce::String& s, bool on, bool lamp = true)
 {
+	const bool dot = b.getWidth() > 22;
 	g.setColour(rgb(0x141516)); g.fillRoundedRectangle(b, 3); const auto c = juce::Rectangle<float>(b.getX() + 2, b.getY() + (on ? 3.0f : 1.0f), b.getWidth() - 4, b.getHeight() - 5);
 	g.setGradientFill(on ? lin(0, b.getY(), 0, b.getBottom(), { { 0, rgb(0xc9c6ba) }, { 1, rgb(0xe9e6da) } }) : lin(0, b.getY(), 0, b.getBottom(), { { 0, rgb(0x5b5d60) }, { 1, rgb(0x3b3d40) } })); g.fillRoundedRectangle(c, 2);
-	text(g, s, b.getCentreX(), b.getCentreY() + (on ? 1.0f : -1.0f), bahn(12.5f, true), on ? rgb(0x17181a) : lamp ? ivory : ivory.withAlpha(.45f)); if (on) { g.setColour(rgb(0xff7a2a)); circ(g, b.getX() + 7.5f, b.getY() + 8, 2.5f); }
+	text(g, s, b.getCentreX(), b.getCentreY() + (on ? 1.0f : -1.0f), bahn(12.5f, true), on ? rgb(0x17181a) : lamp ? ivory : ivory.withAlpha(.45f)); if (on && dot) { g.setColour(rgb(0xff7a2a)); circ(g, b.getX() + 7.5f, b.getY() + 8, 2.5f); }
 }
 struct Key : cex::KeyBase
 {
@@ -90,17 +91,17 @@ struct Key : cex::KeyBase
 	virtual bool active() const { return true; }
 	void paint(G& g) override { const bool act = active(); if (! act) g.beginTransparencyLayer(.4f); drawKey(g, getLocalBounds().toFloat(), lab, lit()); if (! act) g.endTransparencyLayer(); }
 };
-// gli otto snapshot in fila: 238 x 28
+// gli otto snapshot in fila: 238 x 28, o piu' stretti
 struct Snaps : juce::Component, juce::SettableTooltipClient
 {
-	cex::Snapshots& s;
-	Snaps(cex::Snapshots& q) : s(q) { setTitle("Snapshots"); setTooltip("Click: recall, or store in an empty one. Shift+click: store. Alt+click: clear."); setMouseCursor(juce::MouseCursor::PointingHandCursor); }
+	cex::Snapshots& s; float step, keyW;
+	Snaps(cex::Snapshots& q, float pitch = 30, float width = 28) : s(q), step(pitch), keyW(width) { setTitle("Snapshots"); setTooltip("Click: recall, or store in an empty one. Shift+click: store. Alt+click: clear."); setMouseCursor(juce::MouseCursor::PointingHandCursor); }
 	void mouseDown(const juce::MouseEvent& e) override
 	{
-		const int i = juce::jlimit(0, 7, (int) (e.position.x / 30)); if (e.mods.isPopupMenu()) return;
+		const int i = juce::jlimit(0, 7, (int) (e.position.x / step)); if (e.mods.isPopupMenu()) return;
 		if (e.mods.isAltDown()) s.clear(i); else if (e.mods.isShiftDown() || ! s.isFull(i)) s.store(i); else s.recall(i);
 		repaint();
 	}
-	void paint(G& g) override { for (int i = 0; i < 8; ++i) drawKey(g, { (float) i * 30, 0, 28, 28 }, juce::String(i + 1), i == s.current(), s.isFull(i)); }
+	void paint(G& g) override { for (int i = 0; i < 8; ++i) drawKey(g, { (float) i * step, 0, keyW, 28 }, juce::String(i + 1), i == s.current(), s.isFull(i)); }
 };
 }

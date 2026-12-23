@@ -24,3 +24,7 @@ cex_plugin(CexFilter "Cex Filter" CxFl FALSE
     SOURCES filter/Processor.cpp filter/Editor.cpp
     CLAP_FEATURES audio-effect filter stereo VST3_CATEGORIES Fx Filter)
 target_link_libraries(CexFilter PRIVATE juce::juce_dsp)
+cex_plugin(CexReverb "Cex Reverb" CxRv FALSE
+    SOURCES reverb/Processor.cpp reverb/Editor.cpp
+    CLAP_FEATURES audio-effect reverb stereo VST3_CATEGORIES Fx Reverb)
+target_link_libraries(CexReverb PRIVATE juce::juce_dsp)

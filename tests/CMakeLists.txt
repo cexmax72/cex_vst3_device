@@ -17,3 +17,5 @@ cex_plugin_test(graindelay_test "Cex GrainDelay" graindelay_test.cpp ../plugins/
 cex_plugin_test(dynamics_test "Cex Dynamics" dynamics_test.cpp ../plugins/dynamics/Processor.cpp ../plugins/dynamics/Editor.cpp)
 cex_plugin_test(filter_test "Cex Filter" filter_test.cpp ../plugins/filter/Processor.cpp ../plugins/filter/Editor.cpp)
 target_link_libraries(filter_test PRIVATE juce::juce_dsp)
+cex_plugin_test(reverb_test "Cex Reverb" reverb_test.cpp ../plugins/reverb/Processor.cpp ../plugins/reverb/Editor.cpp)
+target_link_libraries(reverb_test PRIVATE juce::juce_dsp)

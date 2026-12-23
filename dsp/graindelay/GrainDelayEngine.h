@@ -142,6 +142,8 @@ public:
 		double v_kw = 0.0, v_yl = 0.0, v_yr = 0.0, v_rmprev = 0.0, v_fmw = 0.0, v_wow = 0.0, v_flt = 0.0, v_wd = 0.0, v_caveman = 0.0, v_rr = 0.0;
 		double v_rmix = 0.0, v_rt3 = 0.0, v_krt = 0.0, v_klp = 0.0, v_kap = 0.0, v_ig = 0.0, v_og = 0.0, v_ssq = 0.0, v_send = 0.0, v_rdry = 0.0;
 		double v_l1 = 0.0, v_l2 = 0.0, v_o = 0.0, v_oi = 0.0, v_of = 0.0, v_acc = 0.0, v_r = 0.0, v_apout = 0.0, v_wetl = 0.0, v_wetr = 0.0;
+		m_wfl.step();
+		m_wfr.step();
 		v_N = gen::max(m_buf.dim(), 65536.0);
 		v_fs = sr;
 		v_maxd = gen::min((v_N - 2048.0), gen::floor((4.0 * v_fs)));

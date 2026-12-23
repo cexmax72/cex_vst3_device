@@ -1,0 +1,11 @@
+{ "engine": "space.genexpr", "sr": 44100, "seconds": 5, "outs": 2,
+  "inputs": {"in1":"peek(cmpsrc, cmpn, 0)","in2":"peek(cmpsrc, cmpn, 1)","in3":"0","in4":"0"},
+  "replace": [["abs(noise())","abs(sin(j * 1.3 + 0.4 + v0))"]],
+  "cases": [
+    {"name":"Partenza","set":{"model":1}},
+    {"name":"Pitch +12, Size 0.9","set":{"model":1,"pitch":12,"size":0.9,"time":0.85,"modamt":0,"damp":0.15}},
+    {"name":"Pitch -7, Tone -0.5","set":{"model":1,"pitch":-7,"tone":-0.5,"diff":0.9}},
+    {"name":"Size piccolo, Mod al massimo","set":{"model":1,"size":0.05,"modamt":1,"modrate":4.7}},
+    {"name":"Time 1.1, Tone 0.6","set":{"model":1,"time":1.1,"tone":0.6,"lowcut":0.4}},
+    {"name":"Freeze dopo 2 s","set":{"model":1,"time":0.8},"replace":[["freeze * 2 - 1","(cmpn > 88200) * 2 - 1"]]}
+  ] }
