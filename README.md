@@ -1,4 +1,4 @@
-# cex_vst3_m4l_device
+# cex_vst3_device
 
 Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https://github.com/cexmax72/cex_m4l_device), per usarli in Bitwig Studio e in Ableton Live senza Max.
 
