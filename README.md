@@ -13,6 +13,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 | [Cex ModalFx](docs/ModalFx.md) | effetto | costruito, da provare in Live e Bitwig |
 | [Cex CrossMod](docs/CrossMod.md) | effetto, con sidechain | costruito, da provare in Live e Bitwig |
 | [Cex Resonator](docs/Resonator.md) | effetto | costruito, da provare in Live e Bitwig |
+| [Cex Granular](docs/Granular.md) | effetto | costruito, da provare in Live e Bitwig |
 
 ![Cex GrainDelay](docs/img/GrainDelay_grain.png)
 ![Cex Dynamics](docs/img/Dynamics_env.png)
@@ -21,6 +22,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 ![Cex ModalFx](docs/img/ModalFx_morph.png)
 ![Cex CrossMod](docs/img/CrossMod_diode.png)
 ![Cex Resonator](docs/img/Resonator_sympa.png)
+![Cex Granular](docs/img/Granular_dense.png)
 
 - [Roadmap](docs/ROADMAP.md): fasi, funzioni disponibili nei due formati, licenze
 - [Crediti e licenze](docs/CREDITI.md)
@@ -32,7 +34,7 @@ Servono CMake, Ninja e Visual Studio Build Tools 2022, dopo `git submodule updat
 
 ```
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP CexReverb_VST3 CexReverb_CLAP CexModalFx_VST3 CexModalFx_CLAP CexCrossMod_VST3 CexCrossMod_CLAP CexResonator_VST3 CexResonator_CLAP
+cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP CexReverb_VST3 CexReverb_CLAP CexModalFx_VST3 CexModalFx_CLAP CexCrossMod_VST3 CexCrossMod_CLAP CexResonator_VST3 CexResonator_CLAP CexGranular_VST3 CexGranular_CLAP
 ```
 
 ## Licenza

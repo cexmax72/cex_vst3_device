@@ -43,3 +43,6 @@ target_link_libraries(CexCrossMod PRIVATE juce::juce_dsp)
 cex_plugin(CexResonator "Cex Resonator" CxRs FALSE MIDI
     SOURCES resonator/Processor.cpp resonator/Editor.cpp
     CLAP_FEATURES audio-effect filter stereo VST3_CATEGORIES Fx Filter)
+cex_plugin(CexGranular "Cex Granular" CxGr FALSE
+    SOURCES granular/Processor.cpp granular/Editor.cpp
+    CLAP_FEATURES audio-effect granular stereo VST3_CATEGORIES Fx Delay)
