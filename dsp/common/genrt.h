@@ -40,6 +40,7 @@ inline double sin(double x) noexcept { return std::sin(x); }
 inline double cos(double x) noexcept { return std::cos(x); }
 inline double tan(double x) noexcept { return std::tan(x); }
 inline double tanh(double x) noexcept { return std::tanh(x); }
+inline double asin(double x) noexcept { return std::asin(clamp(x, -1.0, 1.0)); }
 inline double atan(double x) noexcept { return std::atan(x); }
 inline double atan2(double a, double b) noexcept { return std::atan2(a, b); }
 inline double dbtoa(double x) noexcept { return std::pow(10.0, x * 0.05); }

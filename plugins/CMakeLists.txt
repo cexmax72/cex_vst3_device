@@ -36,3 +36,7 @@ cex_plugin(CexModalFx "Cex ModalFx" CxMf FALSE MIDI
     SOURCES modalfx/Processor.cpp modalfx/Editor.cpp
     CLAP_FEATURES audio-effect filter stereo VST3_CATEGORIES Fx Filter)
 target_link_libraries(CexModalFx PRIVATE juce::juce_dsp)
+cex_plugin(CexCrossMod "Cex CrossMod" CxCm FALSE
+    SOURCES crossmod/Processor.cpp crossmod/Editor.cpp
+    CLAP_FEATURES audio-effect frequency-shifter stereo VST3_CATEGORIES Fx Modulation)
+target_link_libraries(CexCrossMod PRIVATE juce::juce_dsp)

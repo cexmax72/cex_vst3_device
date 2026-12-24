@@ -1,0 +1,33 @@
+{
+ "engine": "sibil.genexpr",
+ "sr": 44100,
+ "seconds": 2,
+ "outs": 2,
+ "inputs": {
+  "in1": "(peek(cmpsrc, cmpn, 0)-peek(cmpsrc, cmpn-1, 0))*3",
+  "in2": "peek(cmpsrc, cmpn, 0)"
+ },
+ "replace": [
+  [
+   "noise()",
+   "1"
+  ]
+ ],
+ "cases": [
+  {
+   "name": "Noise 60%",
+   "set": {
+    "amt": 0.6,
+    "algo": 0.8
+   }
+  },
+  {
+   "name": "zona di passaggio",
+   "set": {
+    "amt": 1,
+    "algo": 0.7
+   },
+   "tol": -60
+  }
+ ]
+}

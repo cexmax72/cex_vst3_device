@@ -21,3 +21,5 @@ cex_plugin_test(reverb_test "Cex Reverb" reverb_test.cpp ../plugins/reverb/Proce
 target_link_libraries(reverb_test PRIVATE juce::juce_dsp)
 cex_plugin_test(modalfx_test "Cex ModalFx" modalfx_test.cpp ../plugins/modalfx/Processor.cpp ../plugins/modalfx/Editor.cpp)
 target_link_libraries(modalfx_test PRIVATE juce::juce_dsp)
+cex_plugin_test(crossmod_test "Cex CrossMod" crossmod_test.cpp ../plugins/crossmod/Processor.cpp ../plugins/crossmod/Editor.cpp)
+target_link_libraries(crossmod_test PRIVATE juce::juce_dsp)

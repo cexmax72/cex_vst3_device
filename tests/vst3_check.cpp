@@ -31,9 +31,9 @@ int main(int c, char** a)
         juce::MidiBuffer m; p->processBlock(b, m); for (const auto e : m) { if (e.getMessage().isNoteOn()) ++on; if (e.getMessage().isNoteOff()) ++off; } peak = juce::jmax(peak, b.getMagnitude(0, 0, 512)); }
     printf("notes out: %d on, %d off  peak %.3f\n", on, off, peak);
     // sidechain: con Source = Side l'uscita deve dipendere solo dal secondo ingresso
-    juce::AudioProcessorParameter* sp = nullptr; for (auto* q : p->getParameters()) if (q->getName(32) == "Source") sp = q;
+    juce::AudioProcessorParameter* sp = nullptr; for (auto* q : p->getParameters()) { if (q->getName(32) == "Source") sp = q; if (q->getName(32) == "Algo") q->setValue(.375f); }   // CrossMod: Ring, che tace senza portante
     if (sp != nullptr && p->getTotalNumInputChannels() == 4) {
-        float r[2]; for (int k = 0; k < 2; ++k) { sp->setValue(1.0f); float g = 0; for (int i = 0; i < 300; ++i) { for (int q = 0; q < 4; ++q) juce::FloatVectorOperations::fill(b.getWritePointer(q), q < 2 ? 0.8f : k ? 0.8f : 0.0f, 512); juce::MidiBuffer m; p->processBlock(b, m); if (i > 200 || k) g = juce::jmax(g, b.getMagnitude(0, 0, 512)); } r[k] = g; }
+        float r[2]; for (int k = 0; k < 2; ++k) { sp->setValue(sp->getValueForText("Side")); float g = 0; for (int i = 0; i < 300; ++i) { for (int q = 0; q < 4; ++q) juce::FloatVectorOperations::fill(b.getWritePointer(q), q < 2 ? 0.8f : k ? 0.8f : 0.0f, 512); juce::MidiBuffer m; p->processBlock(b, m); if (i > 200 || k) g = juce::jmax(g, b.getMagnitude(0, 0, 512)); } r[k] = g; }
         printf("sidechain silent %.3f, playing %.3f\n", r[0], r[1]); if (r[0] > 0.01f || r[1] < 0.1f) { puts("FAIL sidechain"); return 1; }
     }
     juce::MemoryBlock s1, s2; p->getStateInformation(s1); p->setStateInformation(s1.getData(), (int) s1.getSize()); p->getStateInformation(s2);

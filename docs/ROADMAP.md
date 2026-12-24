@@ -30,7 +30,7 @@ Da decidere nel mockup: quanti motori insieme, come si collega un'uscita a un pa
 |---|---|---|
 | 0. Prove | Plug-in minimi: CLAP con JUCE 9, uscita MIDI, clip trascinata, Launchpad, Roto-Control | Preparata; si chiude dopo le prove a mano su tutti i plug-in |
 | 1. Pilota | `Cex GrainDelay` e la libreria comune: pannello, snapshot, sync, prove automatiche | Costruito il 23/12/2026, suona come il device M4L; restano le prove a mano |
-| 2. Effetti | Dynamics, Filter, Reverb, ModalFx, CrossMod, Resonator, Granular, Spectral | In corso: Cex Dynamics, Cex Filter e Cex Reverb costruiti il 23/12/2026, Cex ModalFx il 24/12/2026 |
+| 2. Effetti | Dynamics, Filter, Reverb, ModalFx, CrossMod, Resonator, Granular, Spectral | In corso: Cex Dynamics, Cex Filter e Cex Reverb costruiti il 23/12/2026, Cex ModalFx e Cex CrossMod il 24/12/2026 |
 | 3. Instrument con motore nostro | Modulazioni interne, poi TableOsc, Additive, Gendy, Pulsar, Terrain, Ambient | 6 instrument |
 | 4. Instrument da codice MIT | MacroVoice, Strings, ShapeOsc, ModalVoice, TideOsc, Wavetable, HarmOsc | 13 instrument |
 | 5. Batterie | OrbitDrum, amenbreak | 15 instrument |

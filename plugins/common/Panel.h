@@ -47,7 +47,7 @@ struct Dial : cex::KnobBase
 {
 	struct Mark { float u; juce::String label; float len = 5, width = 1; };
 	struct Dot { float u; C colour; };
-	juce::String id; float r, cy, window = 74; bool big; std::vector<Mark> marks; std::vector<Dot> dots;
+	juce::String id; float r, cy, window = 74, namePx = 12; bool big; std::vector<Mark> marks; std::vector<Dot> dots;
 	Dial(juce::RangedAudioParameter& p, const char* i, float radius) : KnobBase(p), id(i), r(radius), cy(radius + (radius > 40 ? 40.0f : 16.0f)), big(radius > 40)
 	{
 		setTitle(param.getName(64)); setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setSize(big ? 216 : 104, (int) (cy + r + 72));
@@ -70,26 +70,26 @@ struct Dial : cex::KnobBase
 		juce::Path p; for (int i = 0; i < 60; ++i) { const auto q = polar(x, y, r * (i % 2 ? 1.0f : .955f), (float) i * 2 * kPi / 60 + a); i ? p.lineTo(q) : p.startNewSubPath(q); } p.closeSubPath(); g.setGradientFill(lin(x, y - r, x, y + r, { { 0, rgb(0x4b4d50) }, { 1, rgb(0x1b1c1e) } })); g.fillPath(p);
 		g.setGradientFill(lin(x - r, y - r, x + r, y + r, { { 0, rgb(0xd8d8d4) }, { .5, rgb(0x9c9c98) }, { 1, rgb(0x6e6e6a) } })); circ(g, x, y, r * .72f);
 		g.setColour(rgb(0x17181a)); g.drawLine({ polar(x, y, r * .2f, a), polar(x, y, r * .72f, a) }, 3); g.setColour(ivory); g.drawLine({ polar(x, y, r * .74f, a), polar(x, y, r * .97f, a) }, 3);
-		text(g, name().toUpperCase(), x, y + r + 22, bahn(12, true, .8f), ivory); g.setColour(rgb(0x0b0f0c)); g.fillRoundedRectangle(x - window / 2, y + r + 32, window, 18, 2); text(g, shown(), x, y + r + 41.5f, bahn(12.5f), phosphor);
+		text(g, name().toUpperCase(), x, y + r + 22, bahn(namePx, true, .8f), ivory); g.setColour(rgb(0x0b0f0c)); g.fillRoundedRectangle(x - window / 2, y + r + 32, window, 18, 2); text(g, shown(), x, y + r + 41.5f, bahn(12.5f), phosphor);
 		if (const auto s = role(); s.isNotEmpty()) text(g, s, x, y + r + 60, bahn(12), faint);
 		if (! act) g.endTransparencyLayer();
 	}
 };
 
 // ---- tasti
-inline void drawKey(G& g, juce::Rectangle<float> b, const juce::String& s, bool on, bool lamp = true)
+inline void drawKey(G& g, juce::Rectangle<float> b, const juce::String& s, bool on, bool lamp = true, float px = 12.5f)
 {
 	const bool dot = b.getWidth() > 22;
 	g.setColour(rgb(0x141516)); g.fillRoundedRectangle(b, 3); const auto c = juce::Rectangle<float>(b.getX() + 2, b.getY() + (on ? 3.0f : 1.0f), b.getWidth() - 4, b.getHeight() - 5);
 	g.setGradientFill(on ? lin(0, b.getY(), 0, b.getBottom(), { { 0, rgb(0xc9c6ba) }, { 1, rgb(0xe9e6da) } }) : lin(0, b.getY(), 0, b.getBottom(), { { 0, rgb(0x5b5d60) }, { 1, rgb(0x3b3d40) } })); g.fillRoundedRectangle(c, 2);
-	text(g, s, b.getCentreX(), b.getCentreY() + (on ? 1.0f : -1.0f), bahn(12.5f, true), on ? rgb(0x17181a) : lamp ? ivory : ivory.withAlpha(.45f)); if (on && dot) { g.setColour(rgb(0xff7a2a)); circ(g, b.getX() + 7.5f, b.getY() + 8, 2.5f); }
+	text(g, s, b.getCentreX(), b.getCentreY() + (on ? 1.0f : -1.0f), bahn(px, true), on ? rgb(0x17181a) : lamp ? ivory : ivory.withAlpha(.45f)); if (on && dot) { g.setColour(rgb(0xff7a2a)); circ(g, b.getX() + 7.5f, b.getY() + 8, 2.5f); }
 }
 struct Key : cex::KeyBase
 {
-	juce::String lab, id;
+	juce::String lab, id; float px = 12.5f;
 	Key(juce::RangedAudioParameter& p, const char* i, float v, bool tog, const juce::String& s) : KeyBase(p, v, tog), lab(s), id(i) { setTitle(s); setMouseCursor(juce::MouseCursor::PointingHandCursor); }
 	virtual bool active() const { return true; }
-	void paint(G& g) override { const bool act = active(); if (! act) g.beginTransparencyLayer(.4f); drawKey(g, getLocalBounds().toFloat(), lab, lit()); if (! act) g.endTransparencyLayer(); }
+	void paint(G& g) override { const bool act = active(); if (! act) g.beginTransparencyLayer(.4f); drawKey(g, getLocalBounds().toFloat(), lab, lit(), true, px); if (! act) g.endTransparencyLayer(); }
 };
 // gli otto snapshot in fila: 238 x 28, o piu' stretti
 struct Snaps : juce::Component, juce::SettableTooltipClient

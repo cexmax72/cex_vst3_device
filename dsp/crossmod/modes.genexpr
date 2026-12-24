@@ -1,0 +1,334 @@
+// cex_audio_CrossMod v2 - gen~ engine of the modes Doppler, Cheby and Bits (with X-Mod and Shift it passes in1, in2).
+// The ideas come from the Parasites firmware for Warps (warps/dsp/modulator.cc, Matthias Puech; Copyright 2014 Emilie
+// Gillet, MIT licence); the code is ours. Differences: Doppler has Y from behind to front, a darker sound behind the
+// head and 0.7 ms between the ears; Cheby goes from order 1 to 16, runs at 4 x the sample rate and has no DC;
+// Bits goes from 16 bits to 1 and fades from the clean sound to AND, then to XOR with the carrier.
+// in1, in2: output of vb.mi.wrps~   in3, in4: side carrier with its gain   in5, in6: modulator with its gain
+// in7: carrier gain (for the internal oscillator)      out1, out2: wet   out3, out4: position of the source (-1..1)
+
+Data an4(16, 16);      // AND of two 4-bit numbers
+Data up(32, 2);        // every sample is written twice, so the filters read without going round the end
+Data dn(128, 2);
+Delay da(20000);
+Delay db(20000);
+Param mode(0, min=0, max=4);
+Param p1(0.25, min=0, max=1);
+Param p2(0.5, min=0, max=1);
+Param src(0, min=0, max=3);
+Param freq(110, min=1, max=20000);
+Param rate(0.3, min=0, max=50);
+Param radius(0.4, min=0, max=1);
+Param space(1, min=0, max=2);
+History init(0);
+History cur(0);
+History env(1);
+History ph(0);
+History lfo(0);
+History sx(0);
+History sy(0);
+History srad(0);
+History dist(0);
+History ang(0);
+History bk(0);
+History lpl(0);
+History lpr(0);
+History n1(1);
+History g1(1);
+History b1(16);
+History m1(0);
+History iu(0);
+History id(0);
+History xl(0);
+History xr(0);
+History yl(0);
+History yr(0);
+
+if (init == 0) {
+	for (k = 0; k < 256; k += 1) {
+		ua = k % 16;
+		ub = floor(k / 16);
+		an = 0;
+		bv = 1;
+		for (j = 0; j < 4; j += 1) {
+			ha = floor(ua * 0.5);
+			hb = floor(ub * 0.5);
+			an = an + (ua - 2 * ha) * (ub - 2 * hb) * bv;
+			bv = bv * 2;
+			ua = ha;
+			ub = hb;
+		}
+		poke(an4, an, k % 16, floor(k / 16));
+	}
+	init = 1;
+}
+
+// changing mode fades out and in (8 ms); X-Mod and Shift are the same thing here
+want = max(mode - 1, 0);
+if (want != cur) {
+	env = env - 1 / (0.008 * samplerate);
+	if (env <= 0) {
+		env = 0;
+		cur = want;
+	}
+}
+else env = min(env + 1 / (0.008 * samplerate), 1);
+
+k1 = 1 / (0.01 * samplerate);
+mono = (in5 + in6) * 0.5;
+side = 0;
+if (src < 1) side = in3;
+da.write(mono);
+db.write(side);
+wl = in1;
+wr = in2;
+
+// carrier of Cheby and Bits: the side input or the internal oscillator
+cl = in3;
+cr = in4;
+if (cur > 1 && src >= 1) {
+	dt = freq / samplerate;
+	ph = ph + dt;
+	ph = ph - floor(ph);
+	o = sin(TWOPI * ph);
+	if (src == 2) o = 1 - 4 * abs(ph - 0.5);
+	if (src == 3) {
+		o = 2 * ph - 1;
+		if (ph < dt) {
+			u = ph / dt;
+			o = o - (u + u - u * u - 1);
+		}
+		else if (ph > 1 - dt) {
+			u = (ph - 1) / dt;
+			o = o - (u * u + u + u + 1);
+		}
+	}
+	cl = o * 0.5 * in7;
+	cr = cl;
+}
+
+if (cur == 1) {
+	// Doppler: the track moves around the head, the side input is on the opposite side
+	lfo = lfo + rate / samplerate;
+	lfo = lfo - floor(lfo);
+	sx = sx + (p1 * 2 - 1 - sx) * k1;
+	sy = sy + (p2 * 2 - 1 - sy) * k1;
+	srad = srad + (radius - srad) * k1;
+	x = clamp(sx + sin(TWOPI * lfo) * srad, -1, 1);
+	y = clamp(sy + cos(TWOPI * lfo) * srad, -1, 1);
+	r = sqrt(x * x + y * y);
+	a = asin(clamp(x / max(r, 0.0001), -1, 1)) / HALFPI * min(r / 0.15, 1);     // near the head the side fades away
+	dist = dist + (r / sqrt(2) - dist) * k1;
+	ang = ang + (a - ang) * k1;
+	bk = bk + (clamp(0 - y / max(r, 0.15), 0, 1) - bk) * k1;
+	room = 0.03;
+	far = 5;
+	if (space < 1) {
+		room = 0.012;
+		far = 3;
+	}
+	if (space > 1) {
+		room = 0.07;
+		far = 8;
+	}
+	d0 = dist * room * samplerate + 1;
+	ear = 0.0007 * samplerate;
+	d1 = d0 + max(ang, 0) * ear;
+	d2 = d0 + max(0 - ang, 0) * ear;
+	gr = sin((ang * 0.85 + 1) * PI / 4);      // the far ear always hears a little
+	gl = cos((ang * 0.85 + 1) * PI / 4);
+	at = 1 / (1 + far * dist * dist);
+	wl = (da.read(d1) * gl + db.read(d2) * gr) * at;
+	wr = (da.read(d2) * gr + db.read(d1) * gl) * at;
+	kl = 1 - exp(0 - TWOPI * 2500 / samplerate);
+	lpl = lpl + (wl - lpl) * kl;
+	lpr = lpr + (wr - lpr) * kl;
+	wl = wl + (lpl - wl) * bk * 0.7;
+	wr = wr + (lpr - wr) * bk * 0.7;
+	out3 = x;
+	out4 = y;
+}
+else {
+	out3 = p1 * 2 - 1;
+	out4 = p2 * 2 - 1;
+}
+
+if (cur == 2) {
+	// Cheby: cos(n acos x) for two neighbouring orders, at 4 x the sample rate
+	n1 = n1 + (1 + 15 * p1 - n1) * k1;
+	g1 = g1 + (pow(4, p2 * 2 - 1) - g1) * k1;
+	n0 = floor(n1);
+	nf = n1 - n0;
+	// The numbers below are the low-pass for the 4 x oversampling, 64 points: h(k) = 0.235 sinc((k - 31.5) 0.235) with a
+	// Blackman window; written out, they cost much less than a table.
+	// n0 in binary, for the Chebyshev polynomials below
+	b16 = n0 >= 16;
+	r = n0 - 16 * b16;
+	b8 = r >= 8;
+	r = r - 8 * b8;
+	b4 = r >= 4;
+	r = r - 4 * b4;
+	b2 = r >= 2;
+	r = r - 2 * b2;
+	iu = iu + 1;
+	if (iu >= 16) iu = 0;
+	for (c = 0; c < 2; c += 1) {
+		v = in5 + cl;
+		if (c > 0) v = in6 + cr;
+		poke(up, v, iu, c);
+		poke(up, v, iu + 16, c);
+		x0 = peek(up, iu + 16, c);
+		x1 = peek(up, iu + 15, c);
+		x2 = peek(up, iu + 14, c);
+		x3 = peek(up, iu + 13, c);
+		x4 = peek(up, iu + 12, c);
+		x5 = peek(up, iu + 11, c);
+		x6 = peek(up, iu + 10, c);
+		x7 = peek(up, iu + 9, c);
+		x8 = peek(up, iu + 8, c);
+		x9 = peek(up, iu + 7, c);
+		x10 = peek(up, iu + 6, c);
+		x11 = peek(up, iu + 5, c);
+		x12 = peek(up, iu + 4, c);
+		x13 = peek(up, iu + 3, c);
+		x14 = peek(up, iu + 2, c);
+		x15 = peek(up, iu + 1, c);
+		for (p = 0; p < 4; p += 1) {
+			if (p == 0) s = x0 * (-0.00000209121771711) + x1 * (0.000215603468415126) + x2 * (-0.001031979845224725) + x3 * (0.002993382919189198)
+				+ x4 * (-0.00675552466262469) + x5 * (0.012980731871396849) + x6 * (-0.022998870940457231) + x7 * (0.045845966120105275)
+				+ x8 * (0.2294724795939109) + x9 * (-0.01172662510440922) + x10 * (-0.000219979534350141) + x11 * (0.002616134500035555)
+				+ x12 * (-0.002287500777283069) + x13 * (0.001309479094555439) + x14 * (-0.000514451405140113) + x15 * (0.000100582262888342);
+			else if (p == 1) s = x0 * (-0.000010310549582224) + x1 * (0.000227100448160342) + x2 * (-0.001099081573861928) + x3 * (0.003480613737263499)
+				+ x4 * (-0.008766350310773446) + x5 * (0.01928078898962967) + x6 * (-0.041217489530166483) + x7 * (0.119549784016585031)
+				+ x8 * (0.188147050823222972) + x9 * (-0.040788727693049927) + x10 * (0.015528264719479414) + x11 * (-0.005727275470522623)
+				+ x12 * (0.001700304717199575) + x13 * (-0.000304426391462206) + x14 * (-0.000012239752247768) + x15 * (0.000012577106584844);
+			else if (p == 2) s = x0 * (0.000012577106584844) + x1 * (-0.000012239752247768) + x2 * (-0.000304426391462206) + x3 * (0.001700304717199575)
+				+ x4 * (-0.005727275470522622) + x5 * (0.015528264719479415) + x6 * (-0.04078872769304992) + x7 * (0.188147050823222972)
+				+ x8 * (0.119549784016585031) + x9 * (-0.04121748953016649) + x10 * (0.019280788989629677) + x11 * (-0.008766350310773455)
+				+ x12 * (0.003480613737263501) + x13 * (-0.00109908157386193) + x14 * (0.000227100448160342) + x15 * (-0.000010310549582224);
+			else if (p == 3) s = x0 * (0.000100582262888342) + x1 * (-0.000514451405140112) + x2 * (0.001309479094555439) + x3 * (-0.002287500777283067)
+				+ x4 * (0.002616134500035555) + x5 * (-0.000219979534350141) + x6 * (-0.011726625104409218) + x7 * (0.2294724795939109)
+				+ x8 * (0.045845966120105282) + x9 * (-0.022998870940457234) + x10 * (0.012980731871396858) + x11 * (-0.00675552466262469)
+				+ x12 * (0.0029933829191892) + x13 * (-0.001031979845224726) + x14 * (0.000215603468415127) + x15 * (-0.00000209121771711);
+			u = clamp(s * 4 * g1, -1, 1);
+			// t0, t1 = cos(m acos u), cos((m + 1) acos u): m grows to n0 one binary digit at a time, by
+			// T(2m) = 2 T(m)^2 - 1 and T(2m + 1) = 2 T(m) T(m + 1) - u
+			t0 = 1 + (u - 1) * b16;
+			t1 = u + (2 * u * u - 1 - u) * b16;
+			w = 2 * t0 * t1 - u;
+			z = t0 + (t1 - t0) * b8;
+			z = 2 * z * z - 1;
+			t0 = z + (w - z) * b8;
+			t1 = w + (z - w) * b8;
+			w = 2 * t0 * t1 - u;
+			z = t0 + (t1 - t0) * b4;
+			z = 2 * z * z - 1;
+			t0 = z + (w - z) * b4;
+			t1 = w + (z - w) * b4;
+			w = 2 * t0 * t1 - u;
+			z = t0 + (t1 - t0) * b2;
+			z = 2 * z * z - 1;
+			t0 = z + (w - z) * b2;
+			t1 = w + (z - w) * b2;
+			w = 2 * t0 * t1 - u;
+			z = t0 + (t1 - t0) * r;
+			z = 2 * z * z - 1;
+			t0 = z + (w - z) * r;
+			t1 = w + (z - w) * r;
+			z = t0 + (t1 - t0) * nf;
+			poke(dn, z, id + p, c);
+			poke(dn, z, id + p + 64, c);
+		}
+		// the filter is symmetric: one product for two samples
+		s = (peek(dn, id + 67, c) + peek(dn, id + 4, c)) * (-0.00000209121771711)
+			+ (peek(dn, id + 66, c) + peek(dn, id + 5, c)) * (-0.000010310549582224)
+			+ (peek(dn, id + 65, c) + peek(dn, id + 6, c)) * (0.000012577106584844)
+			+ (peek(dn, id + 64, c) + peek(dn, id + 7, c)) * (0.000100582262888342)
+			+ (peek(dn, id + 63, c) + peek(dn, id + 8, c)) * (0.000215603468415126)
+			+ (peek(dn, id + 62, c) + peek(dn, id + 9, c)) * (0.000227100448160342)
+			+ (peek(dn, id + 61, c) + peek(dn, id + 10, c)) * (-0.000012239752247768)
+			+ (peek(dn, id + 60, c) + peek(dn, id + 11, c)) * (-0.000514451405140112)
+			+ (peek(dn, id + 59, c) + peek(dn, id + 12, c)) * (-0.001031979845224725)
+			+ (peek(dn, id + 58, c) + peek(dn, id + 13, c)) * (-0.001099081573861928)
+			+ (peek(dn, id + 57, c) + peek(dn, id + 14, c)) * (-0.000304426391462206)
+			+ (peek(dn, id + 56, c) + peek(dn, id + 15, c)) * (0.001309479094555439)
+			+ (peek(dn, id + 55, c) + peek(dn, id + 16, c)) * (0.002993382919189198)
+			+ (peek(dn, id + 54, c) + peek(dn, id + 17, c)) * (0.003480613737263499)
+			+ (peek(dn, id + 53, c) + peek(dn, id + 18, c)) * (0.001700304717199575)
+			+ (peek(dn, id + 52, c) + peek(dn, id + 19, c)) * (-0.002287500777283067)
+			+ (peek(dn, id + 51, c) + peek(dn, id + 20, c)) * (-0.00675552466262469)
+			+ (peek(dn, id + 50, c) + peek(dn, id + 21, c)) * (-0.008766350310773446)
+			+ (peek(dn, id + 49, c) + peek(dn, id + 22, c)) * (-0.005727275470522622)
+			+ (peek(dn, id + 48, c) + peek(dn, id + 23, c)) * (0.002616134500035555)
+			+ (peek(dn, id + 47, c) + peek(dn, id + 24, c)) * (0.012980731871396849)
+			+ (peek(dn, id + 46, c) + peek(dn, id + 25, c)) * (0.01928078898962967)
+			+ (peek(dn, id + 45, c) + peek(dn, id + 26, c)) * (0.015528264719479415)
+			+ (peek(dn, id + 44, c) + peek(dn, id + 27, c)) * (-0.000219979534350141)
+			+ (peek(dn, id + 43, c) + peek(dn, id + 28, c)) * (-0.022998870940457231)
+			+ (peek(dn, id + 42, c) + peek(dn, id + 29, c)) * (-0.041217489530166483)
+			+ (peek(dn, id + 41, c) + peek(dn, id + 30, c)) * (-0.04078872769304992)
+			+ (peek(dn, id + 40, c) + peek(dn, id + 31, c)) * (-0.011726625104409218)
+			+ (peek(dn, id + 39, c) + peek(dn, id + 32, c)) * (0.045845966120105275)
+			+ (peek(dn, id + 38, c) + peek(dn, id + 33, c)) * (0.119549784016585031)
+			+ (peek(dn, id + 37, c) + peek(dn, id + 34, c)) * (0.188147050823222972)
+			+ (peek(dn, id + 36, c) + peek(dn, id + 35, c)) * (0.2294724795939109);
+		if (c > 0) wr = s * 0.7;
+		else wl = s * 0.7;
+	}
+	id = id + 4;
+	if (id >= 64) id = 0;
+	// no DC (the even orders have a lot of it)
+	kd = 1 - TWOPI * 8 / samplerate;
+	v = wl;
+	yl = v - xl + kd * yl;
+	xl = v;
+	wl = yl;
+	v = wr;
+	yr = v - xr + kd * yr;
+	xr = v;
+	wr = yr;
+}
+
+if (cur == 3) {
+	// Bits
+	b1 = b1 + (16 - 15 * p1 - b1) * k1;
+	m1 = m1 + (p2 * 2 - m1) * k1;
+	st = pow(2, 16 - b1);
+	for (c = 0; c < 2; c += 1) {
+		v = in5;
+		w = cl;
+		if (c > 0) {
+			v = in6;
+			w = cr;
+		}
+		// steps of st, as unsigned 16-bit numbers
+		ua = floor(clamp(floor(v * 32768 / st + 0.5) * st, -32768, 32767));
+		ub = floor(clamp(floor(w * 32768 / st + 0.5) * st, -32768, 32767));
+		ua = ua + 65536 * (ua < 0);
+		ub = ub + 65536 * (ub < 0);
+		cv = ua;
+		xo = ua + ub;
+		an = 0;
+		bv = 1;
+		// AND four bits at a time; XOR = a + b - 2 AND
+		for (j = 0; j < 4; j += 1) {
+			ha = floor(ua * 0.0625);
+			hb = floor(ub * 0.0625);
+			an = an + peek(an4, ua - 16 * ha, ub - 16 * hb) * bv;
+			bv = bv * 16;
+			ua = ha;
+			ub = hb;
+		}
+		xo = xo - 2 * an;
+		if (cv >= 32768) cv = cv - 65536;
+		if (an >= 32768) an = an - 65536;
+		if (xo >= 32768) xo = xo - 65536;
+		s = cv + (an - cv) * min(m1, 1) + (xo - an) * max(m1 - 1, 0);
+		if (c > 0) wr = s / 32768;
+		else wl = s / 32768;
+	}
+}
+
+out5 = cl;
+out6 = cr;
+out1 = wl * env;
+out2 = wr * env;
