@@ -19,3 +19,5 @@ cex_plugin_test(filter_test "Cex Filter" filter_test.cpp ../plugins/filter/Proce
 target_link_libraries(filter_test PRIVATE juce::juce_dsp)
 cex_plugin_test(reverb_test "Cex Reverb" reverb_test.cpp ../plugins/reverb/Processor.cpp ../plugins/reverb/Editor.cpp)
 target_link_libraries(reverb_test PRIVATE juce::juce_dsp)
+cex_plugin_test(modalfx_test "Cex ModalFx" modalfx_test.cpp ../plugins/modalfx/Processor.cpp ../plugins/modalfx/Editor.cpp)
+target_link_libraries(modalfx_test PRIVATE juce::juce_dsp)

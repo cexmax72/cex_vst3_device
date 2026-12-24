@@ -1,10 +1,14 @@
 # Un plug-in per cartella, in VST3 e CLAP
 function(cex_plugin TARGET NAME CODE SYNTH)
-    cmake_parse_arguments(A "" "" "SOURCES;CLAP_FEATURES;VST3_CATEGORIES" ${ARGN})
+    cmake_parse_arguments(A "MIDI" "" "SOURCES;CLAP_FEATURES;VST3_CATEGORIES" ${ARGN})
+    set(MIDI_IN ${SYNTH})
+    if(A_MIDI)            # effetto che riceve anche note
+        set(MIDI_IN TRUE)
+    endif()
     juce_add_plugin(${TARGET}
         COMPANY_NAME "Cex" PLUGIN_MANUFACTURER_CODE Cexx PLUGIN_CODE ${CODE}
         BUNDLE_ID "it.cex.${TARGET}" PRODUCT_NAME "${NAME}" FORMATS VST3 VERSION 1.0.0
-        VST3_CATEGORIES ${A_VST3_CATEGORIES} IS_SYNTH ${SYNTH} NEEDS_MIDI_INPUT ${SYNTH} NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
+        VST3_CATEGORIES ${A_VST3_CATEGORIES} IS_SYNTH ${SYNTH} NEEDS_MIDI_INPUT ${MIDI_IN} NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
         COPY_PLUGIN_AFTER_BUILD FALSE)
     target_sources(${TARGET} PRIVATE ${A_SOURCES})
     target_compile_definitions(${TARGET} PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
@@ -28,3 +32,7 @@ cex_plugin(CexReverb "Cex Reverb" CxRv FALSE
     SOURCES reverb/Processor.cpp reverb/Editor.cpp
     CLAP_FEATURES audio-effect reverb stereo VST3_CATEGORIES Fx Reverb)
 target_link_libraries(CexReverb PRIVATE juce::juce_dsp)
+cex_plugin(CexModalFx "Cex ModalFx" CxMf FALSE MIDI
+    SOURCES modalfx/Processor.cpp modalfx/Editor.cpp
+    CLAP_FEATURES audio-effect filter stereo VST3_CATEGORIES Fx Filter)
+target_link_libraries(CexModalFx PRIVATE juce::juce_dsp)

@@ -8,6 +8,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex Dynamics` | Floodgate, Abyss, Optical Bench ([pagina interattiva](Dynamics_mockup.html), da scaricare e aprire nel browser) | **Test Instrument** ([mockup](Dynamics_TestInstrument.html), 23/12/2026), al posto di Optical Bench |
 | `Cex Filter` | Analyzer, Signal Flow, Test Instrument ([pagina interattiva](Filter_mockup.html), da scaricare e aprire nel browser) | **Test Instrument** |
 | `Cex Reverb` | Decay Scope, Tail Analyzer, Signal Path ([pagina interattiva](Reverb_mockup.html), da scaricare e aprire nel browser) | **Tail Analyzer** (23/12/2026) |
+| `Cex ModalFx` | Mode Analyzer, Ring Map, Signal Path ([pagina interattiva](ModalFx_mockup.html), da scaricare e aprire nel browser) | **Mode Analyzer** (24/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)

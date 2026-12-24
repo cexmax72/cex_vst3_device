@@ -1,0 +1,30 @@
+// Confronto di dsp/modalfx/Resonator.h con vb.mi.reson~ dentro Max: node max_reson.js cartella src.wav mf_material.js
+// (src.wav lo scrive max_compare.js; mf_material.js e' lo script del device M4L, che qui calcola i messaggi dei materiali).
+// Aprire in Max la patch scritta in patch.txt, poi compilare ed eseguire cmp.cpp nella cartella. Vettore di segnale: 64.
+const fs=require('fs');const [,,dir,srcwav,matjs]=process.argv;const d=dir.replace(/\\/g,'/');fs.copyFileSync(srcwav,d+'/src.wav');
+// hz, geometry, bright, damping, position, spread, mode, xfade, material, inharm
+const cases=[[65.4,.4,.55,.6,.3,.5,1,.5,0,0],[220,.1,.2,.8,.72,1,0,.35,0,0],[41.2,.93,.9,.35,.1,0,2,.5,0,0],[130.8,.4,.7,.7,.45,.8,0,.6,1,.5],[523.3,.4,.3,.5,.2,.5,1,.5,4,0]],len=44100*3,tag=Date.now().toString(36);const boxes=[],lines=[];let id=0;
+// i messaggi dello script vero
+const msgs=c=>{const out=[],f=new Function('outlet','inlets','outlets','autowatch','Task','Buffer','arrayfromargs','messagename',fs.readFileSync(matjs,'utf8')+'\nreturn {geometry,brightness,damping,frequency,inharm,material};')((n,...a)=>out.push([n,...a.flat()]),1,6,1,class{cancel(){}schedule(){}},class{},a=>[...a],'');
+f.geometry(c[1]);f.brightness(c[2]);f.damping(c[3]);f.frequency(c[0]);f.inharm(c[9]);f.material(c[8]);const m=out.filter(o=>o[0]==0).map(o=>o.slice(1).join(' ')),k=out.filter(o=>o[0]==5).map(o=>o[1]).pop()||1;return [c[8]?m.slice(-3):m,k];};
+const add=(text,x,y,o={})=>{boxes.push({box:{id:'obj-'+(++id),maxclass:'newobj',text,numinlets:1,numoutlets:1,outlettype:[''],patching_rect:[x,y,200,22],...o}});return 'obj-'+id;},link=(a,ao,b,bi)=>lines.push({patchline:{source:[a,ao],destination:[b,bi]}});
+const gen=(code,ni,no,x,y)=>{const bx=[{box:{id:'obj-1',maxclass:'codebox',code,fontface:0,fontname:'<Monospaced>',fontsize:12,numinlets:Math.max(ni,1),numoutlets:Math.max(no,1),outlettype:Array(Math.max(no,1)).fill(''),patching_rect:[20,60,600,300]}}],l=[];for(let i=1;i<=ni;i++){bx.push({box:{id:'i'+i,maxclass:'newobj',text:'in '+i,numinlets:0,numoutlets:1,outlettype:[''],patching_rect:[20*i,20,40,22]}});l.push({patchline:{source:['i'+i,0],destination:['obj-1',i-1]}});}for(let i=1;i<=no;i++){bx.push({box:{id:'o'+i,maxclass:'newobj',text:'out '+i,numinlets:1,numoutlets:0,patching_rect:[60*i,400,40,22]}});l.push({patchline:{source:['obj-1',i-1],destination:['o'+i,0]}});}
+return add('gen~',x,y,{numinlets:Math.max(ni,1),numoutlets:Math.max(no,1),outlettype:Array(Math.max(no,1)).fill('signal'),patcher:{fileversion:1,appversion:{major:9,minor:0,revision:0,architecture:'x64',modernui:1},classnamespace:'dsp.gen',rect:[100,100,700,500],boxes:bx,lines:l}});};
+add(`buffer~ src${tag} ${d}/src.wav`,20,20,{numoutlets:2});const lb=add('loadbang',20,500),d1=add('delay 2500',20,530),on=add('startwindow',20,560,{maxclass:'message',numinlets:2}),dac=add('dac~',20,590,{numinlets:2,numoutlets:0}),d2=add('delay 12000',200,560),trg=add('t b b b b b',200,590,{numoutlets:5});link(lb,0,d1,0);link(d1,0,on,0);link(on,0,dac,0);link(d1,0,d2,0);link(d2,0,trg,0);const ks=[];
+cases.forEach((c,i)=>{const x=260+260*i;add(`buffer~ rec${i}${tag} @samps ${len+2} 2`,x,20,{numoutlets:2});
+const a=gen(`Buffer s("src${tag}");\nHistory n(0);\nq = n;\nn = n + 1;\nout1 = peek(s, q, 0);`,0,1,x,80),e=add('vb.mi.reson~',x,130,{numoutlets:3,outlettype:['signal','signal','']}),b=gen(`Buffer w("rec${i}${tag}");\nHistory n(0);\npoke(w, in1, n, 0);\npoke(w, in2, n, 1);\nn = n + 1;\nif (n >= ${len}) { poke(w, samplerate, ${len}, 0); poke(w, vectorsize, ${len}, 1); }\nout1 = 0;`,2,1,x,180);
+link(a,0,e,0);link(e,0,b,0);link(e,1,b,1);link(b,0,dac,0);const [ms,k]=msgs(c);ks.push(k);
+[`mode ${c[6]}`,`xfade ${c[7]||'0.'}`,`spread ${c[5]||'0.'}`,`position ${c[4]}`,...ms].forEach((s,j)=>{const m=add(s,x,220+25*j,{maxclass:'message',numinlets:2}),dl=add('delay '+(100+40*j),x+130,220+25*j);link(lb,0,dl,0);link(dl,0,m,0);link(m,0,e,0);});
+const w=add(`; rec${i}${tag} samptype float32; rec${i}${tag} writewave ${d}/m${i}.wav`,200,640+40*i,{maxclass:'message',numinlets:2});link(trg,i,w,0);});
+fs.writeFileSync(d+'/patch.txt','pl_'+tag+'.maxpat');fs.writeFileSync(d+'/pl_'+tag+'.maxpat',JSON.stringify({patcher:{fileversion:1,appversion:{major:9,minor:0,revision:0,architecture:'x64',modernui:1},classnamespace:'box',rect:[60,90,1100,800],boxes,lines}}));
+fs.writeFileSync(d+'/cmp.cpp',`#include "${require("path").resolve(__dirname,"../dsp/modalfx/Resonator.h").replace(/\\/g,"/")}"
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+int main(){const int n=${len};std::vector<float> s(n*2);FILE*f=fopen("${d}/src.wav","rb");fseek(f,44,0);fread(s.data(),4,s.size(),f);fclose(f);const double c[][11]={${cases.map((c,i)=>'{'+c+','+ks[i]+'}')}};
+for(int i=0;i<${cases.length};i++){const double*q=c[i];modal::Tuning t;t.hz=q[0];t.geometry=q[1];t.bright=q[2];t.damping=t.baseDamping=q[3];t.material=(int)q[8];t.inharm=q[9];const auto b=modal::tune(t,44100);modal::Resonator r;r.prepare(44100);r.set(b);const double x=.5*cos(q[7]*3.14159265358979323846),gr=q[6]==2?0:.5+x,gw=q[6]==1?0:.5-x;
+FILE*g=fopen((std::string("${d}/m")+char('0'+i)+".wav").c_str(),"rb");if(!g){puts("manca il file");continue;}char h[4];int z;fseek(g,12,0);for(;;){fread(h,1,4,g);fread(&z,4,1,g);if(!memcmp(h,"data",4))break;fseek(g,z,1);}std::vector<float> m((n+2)*2);fread(m.data(),4,m.size(),g);fclose(g);double se=0,ss=0,w=0;int at=-1;
+for(int j=0;j+64<=n;j+=64){double in[64],ce[64]{},si[64]{},wc[64]{};for(int k=0;k<64;k++)in[k]=s[(j+k)*2];r.begin(q[4]);r.modes(in,ce,si,64);r.guides(in,wc,64);for(int k=0;k<64;k++){const double y=ce[k]*gr+wc[k]*gw,v=si[k]*gr*q[5],o[]={r.limit(y+v),r.limit(y-v)};for(int p=0;p<2;p++){const double a=m[(j+k)*2+p],e=std::abs(a-o[p]);se+=e*e;ss+=a*a;if(e>w)w=e;if(e>1e-4&&at<0)at=j+k;}}}
+printf("caso %d: materiale %g mode %g hz %g  sr %g vettore %g  makeup %.6f/%.6f  errore %.0f dB  scarto max %.1e  primo >1e-4 a %d  (rms %.3f)\\n",i,q[8],q[6],q[0],m[n*2],m[n*2+1],b.makeup,q[10],10*log10(se/(ss+1e-30)+1e-30),w,at,sqrt(ss/n/2));}}
+`);
