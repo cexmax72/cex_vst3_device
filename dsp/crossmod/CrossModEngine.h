@@ -5,6 +5,7 @@
 #include "ModesEngine.h"
 #include "SibilEngine.h"
 #include "Xmod.h"
+#include "../common/Rate.h"
 #include <memory>
 
 namespace cexcross {
@@ -19,7 +20,7 @@ struct Settings
 inline double hzOf(double semis) { return 440 * std::pow(2, (semis - 69) / 12); }
 inline double dbGain(double d) { return std::pow(10, d / 20); }
 inline double potOf(double dB) { return std::clamp((dB + 24) / 36, 0.0, 1.0); }      // in Shift le manopole dei livelli sono Feedback e quantita'
-inline int factorFor(double sr) { return sr > 140000 ? 4 : sr > 70000 ? 2 : 1; }
+using cexdsp::factorFor;
 inline constexpr double kPot = .85;                                      // manopole di livello del modulo in X-Mod, fisse come nel device
 
 // uscita per una coppia modulatore / portante, per la mappa del pannello (X-Mod sotto il vocoder: xmod::curve)
@@ -30,24 +31,7 @@ inline double transfer(const Settings& s, double m, double c)
 	const int a = q(m), b = q(c), an = a & b, xo = a ^ b; return (a + (an - a) * std::min(l, 1.0) + (xo - an) * std::max(l - 1, 0.0)) / 32768;
 }
 
-// da e verso la frequenza del nucleo: 48 F + 1 coefficienti, ritardo 24 F campioni per verso
-class Rate
-{
-public:
-	void prepare(int f)
-	{
-		F = f; T = 48 * F + 1; h.assign((size_t) T, 0); x.assign((size_t) T * 2, 0); y.assign(49 * 2, 0); xp = yp = 0; double sum = 0;
-		auto bessel = [](double v) { double s = 1, t = 1; for (int k = 1; k < 30; ++k) { t *= v / (2 * k) * v / (2 * k); s += t; } return s; };
-		for (int i = 0; i < T; ++i) { const double d = i - 24.0 * F, a = 3.14159265358979 * .9 / F * d, r = d / (24.0 * F); h[(size_t) i] = (float) ((d == 0 ? 1 : std::sin(a) / a) * bessel(8 * std::sqrt(std::max(0.0, 1 - r * r)))); sum += h[(size_t) i]; }
-		for (auto& v : h) v = (float) (v / sum);
-	}
-	void push(float v) noexcept { xp = xp == 0 ? T - 1 : xp - 1; x[(size_t) xp] = x[(size_t) (xp + T)] = v; }
-	float down() const noexcept { float s = 0; const float* p = x.data() + xp; for (int i = 0; i < T; ++i) s += p[i] * h[(size_t) i]; return s; }
-	void pushBase(float v) noexcept { yp = yp == 0 ? 48 : yp - 1; y[(size_t) yp] = y[(size_t) (yp + 49)] = v; }
-	float up(int phase) const noexcept { float s = 0; const float* p = y.data() + yp; for (int j = 0, k = phase; k < T; ++j, k += F) s += p[j] * h[(size_t) k]; return s * (float) F; }
-private:
-	int F = 1, T = 49, xp = 0, yp = 0; std::vector<float> h, x, y;
-};
+using cexdsp::Rate;
 
 class Engine
 {

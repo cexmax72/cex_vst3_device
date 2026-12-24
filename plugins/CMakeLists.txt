@@ -40,3 +40,6 @@ cex_plugin(CexCrossMod "Cex CrossMod" CxCm FALSE
     SOURCES crossmod/Processor.cpp crossmod/Editor.cpp
     CLAP_FEATURES audio-effect frequency-shifter stereo VST3_CATEGORIES Fx Modulation)
 target_link_libraries(CexCrossMod PRIVATE juce::juce_dsp)
+cex_plugin(CexResonator "Cex Resonator" CxRs FALSE MIDI
+    SOURCES resonator/Processor.cpp resonator/Editor.cpp
+    CLAP_FEATURES audio-effect filter stereo VST3_CATEGORIES Fx Filter)

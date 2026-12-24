@@ -11,6 +11,9 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/reverb/space.genexpr` | struttura del riverbero Oliverb di Matthias Puech (Parasites), da `clouds`, Copyright 2014 Emilie Gillet | MIT, testo sotto |
 | `dsp/modalfx/Resonator.h` | risonatore di `elements/dsp`, stesso repository, Copyright 2014 Emilie Gillet; versione per Max di [Volker Böhm](https://vboehm.net), Copyright 2019 | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/crossmod/Xmod.h`, `Tables.h` | algoritmi e tabelle di `warps/dsp` e `stmlib`, stesso repository, Copyright 2014 Emilie Gillet; versione per Max di [Volker Böhm](https://vboehm.net), Copyright 2019 | MIT, testo sotto; versione modificata nel 2026 |
+| `dsp/resonator/Voices.h`, `Unit.h` | `rings/dsp` e `stmlib`, stesso repository, Copyright 2015 Emilie Gillet; versione per Max di [Volker Böhm](https://vboehm.net), Copyright 2019-2020; accordi della variante `BRYAN_CHORDS` della stessa versione | MIT, testo sotto; versione modificata nel 2026 |
+| `dsp/resonator/comb.genexpr` | idea delle quattro corde su due lati: Parasites di Matthias Puech | codice nostro |
+| `dsp/resonator/Materials.h` | rapporti dei modi dal manuale di Csound (appendice) e, per la campana da chiesa, da Fletcher 1993 | solo dati numerici |
 | `dsp/crossmod/modes.genexpr` | idea dei modi Doppler, Chebyshev e bit: Parasites di Matthias Puech | codice nostro |
 | `libs/clap-juce-extensions`, CLAP | [free-audio](https://github.com/free-audio) | MIT |
 | JUCE | [juce-framework](https://github.com/juce-framework/JUCE) | usato con AGPLv3 |
@@ -19,7 +22,7 @@ Questo non è un prodotto Mutable Instruments.
 
 ## MIT
 
-Copyright 2014, 2017 Emilie Gillet. Copyright 2019 Volker Böhm (`Plate.h`, `Resonator.h`, `Xmod.h`).
+Copyright 2014, 2015, 2017 Emilie Gillet. Copyright 2019 Volker Böhm (`Plate.h`, `Resonator.h`, `Xmod.h`, `Voices.h`).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

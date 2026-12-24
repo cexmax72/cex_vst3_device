@@ -23,3 +23,4 @@ cex_plugin_test(modalfx_test "Cex ModalFx" modalfx_test.cpp ../plugins/modalfx/P
 target_link_libraries(modalfx_test PRIVATE juce::juce_dsp)
 cex_plugin_test(crossmod_test "Cex CrossMod" crossmod_test.cpp ../plugins/crossmod/Processor.cpp ../plugins/crossmod/Editor.cpp)
 target_link_libraries(crossmod_test PRIVATE juce::juce_dsp)
+cex_plugin_test(resonator_test "Cex Resonator" resonator_test.cpp ../plugins/resonator/Processor.cpp ../plugins/resonator/Editor.cpp)
