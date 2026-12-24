@@ -25,3 +25,4 @@ cex_plugin_test(crossmod_test "Cex CrossMod" crossmod_test.cpp ../plugins/crossm
 target_link_libraries(crossmod_test PRIVATE juce::juce_dsp)
 cex_plugin_test(resonator_test "Cex Resonator" resonator_test.cpp ../plugins/resonator/Processor.cpp ../plugins/resonator/Editor.cpp)
 cex_plugin_test(granular_test "Cex Granular" granular_test.cpp ../plugins/granular/Processor.cpp ../plugins/granular/Editor.cpp)
+cex_plugin_test(spectral_test "Cex Spectral" spectral_test.cpp ../plugins/spectral/Processor.cpp ../plugins/spectral/Editor.cpp)

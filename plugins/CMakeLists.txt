@@ -46,3 +46,6 @@ cex_plugin(CexResonator "Cex Resonator" CxRs FALSE MIDI
 cex_plugin(CexGranular "Cex Granular" CxGr FALSE
     SOURCES granular/Processor.cpp granular/Editor.cpp
     CLAP_FEATURES audio-effect granular stereo VST3_CATEGORIES Fx Delay)
+cex_plugin(CexSpectral "Cex Spectral" CxSp FALSE
+    SOURCES spectral/Processor.cpp spectral/Editor.cpp
+    CLAP_FEATURES audio-effect pitch-shifter stereo VST3_CATEGORIES Fx "Pitch Shift")

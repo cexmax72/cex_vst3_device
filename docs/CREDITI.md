@@ -13,6 +13,8 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/crossmod/Xmod.h`, `Tables.h` | algoritmi e tabelle di `warps/dsp` e `stmlib`, stesso repository, Copyright 2014 Emilie Gillet; versione per Max di [Volker Böhm](https://vboehm.net), Copyright 2019 | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/resonator/Voices.h`, `Unit.h` | `rings/dsp` e `stmlib`, stesso repository, Copyright 2015 Emilie Gillet; versione per Max di [Volker Böhm](https://vboehm.net), Copyright 2019-2020; accordi della variante `BRYAN_CHORDS` della stessa versione | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/granular/Grains.h` | `clouds/dsp` e `stmlib`, stesso repository, Copyright 2014 Emilie Gillet; versione per Max di [Volker Böhm](https://vboehm.net), Copyright 2019; finestre a rampa e grani al contrario da Parasites di Matthias Puech | MIT, testo sotto; versione modificata nel 2026 |
+| `dsp/spectral/SpectralEngine.h` | usa il vocoder di fase di `dsp/granular/Grains.h`; lo schema è quello di `vb.mi.pvoc~` di Volker Böhm, Copyright 2019 | MIT, testo sotto |
+| `dsp/spectral/Reel.h` | codice nostro (`scrub.genexpr` di `cex_audio_Spectral`); l'idea è lo `scrubber~` di Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 8 | AGPLv3, come il progetto |
 | `dsp/resonator/comb.genexpr` | idea delle quattro corde su due lati: Parasites di Matthias Puech | codice nostro |
 | `dsp/resonator/Materials.h` | rapporti dei modi dal manuale di Csound (appendice) e, per la campana da chiesa, da Fletcher 1993 | solo dati numerici |
 | `dsp/crossmod/modes.genexpr` | idea dei modi Doppler, Chebyshev e bit: Parasites di Matthias Puech | codice nostro |

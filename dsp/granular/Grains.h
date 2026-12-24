@@ -4834,6 +4834,11 @@ class FrameTransformation {
   int count() const { return num_textures_; }
   int bins() const { return size_; }
   const float* texture(int i) const { return textures_[i]; }
+  float* texture(int i) { return textures_[i]; }
+  uint16_t* phases() { return phases_; }
+  uint16_t* turns() { return phases_delta_; }       // avanzamento di fase di ogni riga
+  const uint16_t* turns() const { return phases_delta_; }
+  int glitch() const { return glitch_algorithm_; }
   FrameTransformation() { }
   ~FrameTransformation() { }
 
@@ -4890,6 +4895,7 @@ struct Parameters;
 class PhaseVocoder {
  public:
   const FrameTransformation& frames(int c) const { return frame_transformation_[c]; }
+  FrameTransformation& frames(int c) { return frame_transformation_[c]; }
   PhaseVocoder() { }
   ~PhaseVocoder() { }
 

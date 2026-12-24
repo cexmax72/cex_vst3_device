@@ -12,6 +12,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex CrossMod` | Sideband Analyzer, Transfer Map, Signal Path ([pagina interattiva](CrossMod_mockup.html), da scaricare e aprire nel browser) | **Transfer Map** (24/12/2026) |
 | `Cex Resonator` | Partial Analyzer, Structure Map, Signal Path ([pagina interattiva](Resonator_mockup.html), da scaricare e aprire nel browser) | **Structure Map** (24/12/2026) |
 | `Cex Granular` | Buffer Scope, Grain Map, Signal Path ([pagina interattiva](Granular_mockup.html), da scaricare e aprire nel browser) | **Buffer Scope** (24/12/2026) |
+| `Cex Spectral` | Spectrum Scope, Sonogram, Signal Path ([pagina interattiva](Spectral_mockup.html), da scaricare e aprire nel browser) | **Sonogram** (24/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)
