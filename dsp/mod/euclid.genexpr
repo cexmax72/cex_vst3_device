@@ -1,0 +1,288 @@
+// cex_mod_Euclid - gen~ engine: four euclidean rhythms that follow Live's position; every hit moves one output.
+// in1: gate (notes or transients), used by Restart = Note
+// out1-4: the four movements, 0..1      out5-8: step being played (-1 = none yet), for the display
+//
+// Position: "bt" (beats), "bs" (beat where the bar starts), "bpb" (beats per bar), "bps" (beats per second) and
+// "play" come from [transport] 100 times per second, in this order; between two of them the engine counts by itself
+// and corrects the difference slowly, never going backwards.
+
+// remainder, always positive
+md(x, n) {
+	return x - floor(x / n) * n;
+}
+// step j of a pattern of n steps with k hits, turned by r
+hit(n, k, r, j) {
+	a = md(j - r, n);
+	return md(a * k, n) < k;
+}
+
+// per rhythm: d step (beats), n steps, k fill, r rotate, c chance, s shape, a attack (ms), l length (% of a step), m on
+Param d1(0.25);
+Param d2(0.25);
+Param d3(0.5);
+Param d4(0.3333333);
+Param n1(16);
+Param n2(12);
+Param n3(8);
+Param n4(13);
+Param k1(5);
+Param k2(7);
+Param k3(3);
+Param k4(4);
+Param r1(0);
+Param r2(2);
+Param r3(1);
+Param r4(0);
+Param c1(100);
+Param c2(100);
+Param c3(100);
+Param c4(100);
+Param s1(0);
+Param s2(1);
+Param s3(2);
+Param s4(3);
+Param a1(0);
+Param a2(2);
+Param a3(0);
+Param a4(30);
+Param l1(50);
+Param l2(150);
+Param l3(100);
+Param l4(100);
+Param m1(1);
+Param m2(1);
+Param m3(1);
+Param m4(1);
+Param rst(0);
+Param swg(0);
+Param smo(0);
+Param lnk(0);
+Param frz(0);
+Param rsc(0);
+Param bt(0);
+Param bs(0);
+Param bpb(4);
+Param bps(2);
+Param play(0);
+Data pa(4, 9);
+Data st(4, 15);
+History ct(0);
+History pos(0);
+History cor(0);
+History bto(0);
+History ply(0);
+History gpr(0);
+History gag(100000);
+History org(0);
+History rso(0);
+History sc(1);
+History lka(48000);
+History lkn(0);
+// pa: the parameters above, in that order (d n k r c s a l m)
+// st: 0 last step 1 samples since the hit 2 value 3 value at the hit 4 held value 5 samples to the next hit 6 length 7 attack
+//     8 step in the pattern 9 origin used 10 a hit has happened 11 samples since the last step 12 smoothed output 13 last step was a hit
+
+if (ct < 0.5) {
+	poke(pa, d1, 0, 0);
+	poke(pa, d2, 1, 0);
+	poke(pa, d3, 2, 0);
+	poke(pa, d4, 3, 0);
+	poke(pa, n1, 0, 1);
+	poke(pa, n2, 1, 1);
+	poke(pa, n3, 2, 1);
+	poke(pa, n4, 3, 1);
+	poke(pa, min(k1, n1), 0, 2);
+	poke(pa, min(k2, n2), 1, 2);
+	poke(pa, min(k3, n3), 2, 2);
+	poke(pa, min(k4, n4), 3, 2);
+	poke(pa, r1, 0, 3);
+	poke(pa, r2, 1, 3);
+	poke(pa, r3, 2, 3);
+	poke(pa, r4, 3, 3);
+	poke(pa, c1, 0, 4);
+	poke(pa, c2, 1, 4);
+	poke(pa, c3, 2, 4);
+	poke(pa, c4, 3, 4);
+	poke(pa, s1, 0, 5);
+	poke(pa, s2, 1, 5);
+	poke(pa, s3, 2, 5);
+	poke(pa, s4, 3, 5);
+	poke(pa, a1, 0, 6);
+	poke(pa, a2, 1, 6);
+	poke(pa, a3, 2, 6);
+	poke(pa, a4, 3, 6);
+	poke(pa, l1, 0, 7);
+	poke(pa, l2, 1, 7);
+	poke(pa, l3, 2, 7);
+	poke(pa, l4, 3, 7);
+	poke(pa, m1, 0, 8);
+	poke(pa, m2, 1, 8);
+	poke(pa, m3, 2, 8);
+	poke(pa, m4, 3, 8);
+	sc = 1 - exp(-1 / (max(smo * 0.001, 0.0005) * samplerate));
+}
+ct = ct >= 31 ? 0 : ct + 1;
+
+// ---- position
+inc = bps / samplerate;
+gat = in1 > 0.5;
+ris = gat > gpr && gag > 0.01 * samplerate;       // the notes of a chord restart once
+gag = ris ? 0 : min(gag + 1, 1000000);
+jmp = 0;
+fst = 0;
+act = play > 0.5 || (rst == 1 && gat > 0.5);      // Restart = Note: a held note runs the rhythms with Live stopped
+if (play > 0.5) {
+	if (ply < 0.5) {
+		pos = bt;
+		org = 0;
+		fst = 1;
+		cor = 0;
+		jmp = 1;
+	} else if (bt != bto) {
+		er = bt - pos;
+		if (abs(er) > 0.06 * bps) {
+			pos = bt;
+			cor = 0;
+			jmp = 1;
+		} else {
+			cor = er * 0.3;
+		}
+	}
+}
+if (act && jmp < 0.5) {
+	sl = clamp(cor, -0.3 * inc, 0.3 * inc);
+	pos = pos + inc + sl;
+	cor = cor - sl;
+}
+bto = bt;
+ply = play;
+gpr = gat;
+if (rst == 1 && ris) { org = pos; jmp = 0; fst = 1; }
+if (rsc != rso) { org = rst == 1 ? pos : floor(pos * 4 + 0.5) * 0.25; }
+rso = rsc;
+og = org;
+if (rst == 0) {
+	og = bs;
+	if (pos + 0.0000001 - bs >= bpb) { og = bs + bpb; }          // the new bar, before [transport] says so
+	if (org > og) { og = org; }                      // Reset holds until the next bar
+}
+ps = pos - og;
+if (rst == 0 && ps < 0 && ps > -0.1) { ps = 0; }
+sg = 1 + swg * 0.01 / 3;                           // where the odd steps fall: 1 = straight, 4/3 = triplet
+
+// ---- the four rhythms
+h0 = 0;
+h1 = 0;
+for (i = 0; i < 4; i += 1) {
+	d = peek(pa, i, 0);
+	n = peek(pa, i, 1);
+	k = peek(pa, i, 2);
+	r = peek(pa, i, 3);
+	sh = peek(pa, i, 5);
+	pr = (ps + 0.0000001) / d;
+	b2 = floor(pr * 0.5) * 2;
+	od = pr - b2 >= sg;
+	ix = b2 + od;
+	lk = i == 3 && lnk > 0.5;
+	ok = 0;
+	j = 0;
+	poke(st, min(peek(st, i, 11) + 1, 10000000), i, 11);
+	if (lk) {
+		// rhythm 4 made of the hits of 1 and 2
+		if (lnk == 1) { ok = h0 > 0.5 || h1 > 0.5; }
+		else if (lnk == 2) { ok = h0 > 0.5 && h1 < 0.5; }
+		else { ok = h0 > 0.5 && h1 > 0.5; }
+		ok = ok && noise() * 50 + 50 < peek(pa, 3, 4);
+		j = peek(st, 0, 8);
+		d = peek(pa, 0, 0);
+		if (j == 0 && peek(st, 0, 11) == 0) { lkn = 0; }
+		poke(st, j, 3, 8);
+		poke(st, -1000000, 3, 0);
+	}
+	if (lk < 0.5 && act && (fst > 0.5 || ix != peek(st, i, 0) || og != peek(st, i, 9))) {
+		j = md(ix, n);
+		ok = hit(n, k, r, j) && noise() * 50 + 50 < peek(pa, i, 4);
+		if (jmp > 0.5) {
+			// after a jump: not in the middle of a step, not twice for the same hit
+			lat = (ps - (b2 + od * sg) * d) / bps;
+			if (lat > 0.05 || (peek(st, i, 11) < 0.04 * samplerate && peek(st, i, 13) > 0.5)) { ok = 0; }
+		}
+		poke(st, ix, i, 0);
+		poke(st, og, i, 9);
+		poke(st, j, i, 8);
+		poke(st, 0, i, 11);
+		poke(st, ok, i, 13);
+	}
+	if (i == 0) { h0 = ok; }
+	if (i == 1) { h1 = ok; }
+	if (i == 3) { lka = min(lka + 1, 10000000); }
+	if (ok) {
+		poke(st, peek(st, i, 2), i, 3);
+		poke(st, 0, i, 1);
+		poke(st, 1, i, 10);
+		sd = d / bps * samplerate;
+		poke(st, max(peek(pa, i, 7) * 0.01 * sd, 1), i, 6);
+		poke(st, max(peek(pa, i, 6) * 0.001 * samplerate, 1), i, 7);
+		di = 0;
+		rk = 0;
+		f0 = 0;
+		kk = k;
+		if (lk) {
+			di = min(lka, 4 * samplerate);
+			lka = 0;
+			rk = lkn;
+			lkn = lkn + 1;
+			kk = lnk == 1 ? peek(pa, 0, 2) + peek(pa, 1, 2) : peek(pa, 0, 2);
+		} else {
+			fd = 0;
+			for (q = 1; q <= n; q += 1) {
+				if (fd < 0.5 && hit(n, k, r, j + q)) {
+					di = q * d;
+					fd = 1;
+				}
+			}
+			for (q = 0; q < j; q += 1) { rk = rk + hit(n, k, r, q); }
+			rm = bpb - ps;
+			if (rst == 0 && di > rm + 0.001 && rm > 0) {
+				// the bar starts again before the next hit
+				fd = 0;
+				for (q = 0; q < n; q += 1) {
+					if (fd < 0.5 && hit(n, k, r, q)) {
+						f0 = q;
+						fd = 1;
+					}
+				}
+				di = rm + f0 * d;
+			}
+			di = di / bps * samplerate;
+		}
+		poke(st, max(di, 1), i, 5);
+		poke(st, sh == 4 ? (kk > 1 ? min(rk / (kk - 1), 1) : 1) : noise() * 0.5 + 0.5, i, 4);
+	}
+	// ---- the movement
+	ag = peek(st, i, 1);
+	poke(st, min(ag + 1, 100000000), i, 1);
+	le = peek(st, i, 6);
+	at = peek(st, i, 7);
+	x = 0;
+	if (peek(st, i, 10) > 0.5) {
+		if (sh == 0) { x = ag < max(le, at); }
+		else if (sh == 1) { x = ag < at ? 1 : max((exp(-5 * (ag - at) / le) - 0.0067) / 0.9933, 0); }
+		else if (sh == 2) {
+			dn = peek(st, i, 5);
+			x = ag > dn * 1.02 + 0.005 * samplerate ? 0 : min(ag / (dn * min(peek(pa, i, 7) * 0.01, 1)), 1);
+		}
+		else { x = peek(st, i, 4); }
+		x = x + (peek(st, i, 3) - x) * (1 - min(ag / at, 1));
+	}
+	poke(st, x, i, 2);
+	if (frz < 0.5) { poke(st, peek(st, i, 12) + (x * peek(pa, i, 8) - peek(st, i, 12)) * sc, i, 12); }
+}
+out1 = peek(st, 0, 12);
+out2 = peek(st, 1, 12);
+out3 = peek(st, 2, 12);
+out4 = peek(st, 3, 12);
+out5 = peek(st, 0, 10) > 0.5 ? peek(st, 0, 8) : -1;
+out6 = peek(st, 1, 10) > 0.5 ? peek(st, 1, 8) : -1;
+out7 = peek(st, 2, 10) > 0.5 ? peek(st, 2, 8) : -1;
+out8 = peek(st, 3, 10) > 0.5 ? peek(st, 3, 8) : -1;

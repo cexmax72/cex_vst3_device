@@ -49,3 +49,6 @@ cex_plugin(CexGranular "Cex Granular" CxGr FALSE
 cex_plugin(CexSpectral "Cex Spectral" CxSp FALSE
     SOURCES spectral/Processor.cpp spectral/Editor.cpp
     CLAP_FEATURES audio-effect pitch-shifter stereo VST3_CATEGORIES Fx "Pitch Shift")
+cex_plugin(CexTableOsc "Cex TableOsc" CxTo TRUE
+    SOURCES tableosc/Processor.cpp tableosc/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)

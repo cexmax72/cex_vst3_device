@@ -1,5 +1,6 @@
 // Confronto campione per campione fra il gen~ di Max e il C++ tradotto.
 // node max_compare.js make casi.json cartella [da-a]   (Max compila bene fino a 6-8 casi per volta)
+// Un caso puo' avere motore, ingressi e uscite suoi (engine, inputs, outs, replace); una tabella puo' venire da un file (buffers[].file, wav float32).
 //     -> cmp_<giro>.maxpat (nome in patch.txt), cmp.cpp, src.wav
 // node max_compare.js check cartella            -> confronta m<N>.wav (Max) con c<N>.f32 (C++)
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -37,13 +38,13 @@ if (cmd === 'make') {
 	link(lb, 0, d1, 0); link(d1, 0, on, 0); link(on, 0, dac, 0); link(d1, 0, d2, 0); link(d2, 0, trg, 0);
 	let cpp = '#include <cstdio>\n#include <memory>\n#include <vector>\n';
 	cfg.cases.forEach((c, i) => {
-		let g = base;
+		let g = c.engine ? fs.readFileSync(path.resolve(path.dirname(a1), c.engine), 'utf8') : base; const outs = c.outs || cfg.outs;
 		for (const [k, v] of Object.entries(c.set || {})) { const re = new RegExp(`^(\\s*Param ${k}\\()[^,)]+`, 'm'); if (!re.test(g)) throw new Error('parametro ' + k); g = g.replace(re, `$1${v}`); }
 		for (const [x, y] of c.replace || []) { if (!g.includes(x)) throw new Error('testo ' + x); g = g.replace(x, y); }
 		for (const [x, y] of cfg.replace || []) { if (!g.includes(x)) throw new Error('testo ' + x); g = g.split(x).join(y); }
-		(cfg.buffers || []).forEach(b => { g = g.replace(new RegExp(`Buffer ${b.name}\\([^)]*\\);`), `Buffer ${b.name}("${b.name}${i}${tag}");`); add(`buffer~ ${b.name}${i}${tag} @samps ${b.samps} ${b.chans}`, 260 + 220 * i, 20, { numoutlets: 2 }); });
+		(cfg.buffers || []).forEach(b => { if (!new RegExp(`Buffer ${b.name}\\(`).test(g)) return; g = g.replace(new RegExp(`Buffer ${b.name}\\([^)]*\\);`), `Buffer ${b.name}("${b.name}${i}${tag}");`); add(b.file ? `buffer~ ${b.name}${i}${tag} ${fwd(path.resolve(path.dirname(a1), b.file))}` : `buffer~ ${b.name}${i}${tag} @samps ${b.samps} ${b.chans}`, 260 + 220 * i, 20, { numoutlets: 2 }); });
 		g = g.replace(/^Param /m, `Buffer cmpsrc("src${tag}");\nBuffer cmprec("rec${i}${tag}");\nHistory cmpn(0);\nParam `);
-		Object.entries(cfg.inputs).forEach(([k, v]) => { g = g.replace(new RegExp(`\\b${k}\\b`, 'g'), '(' + v + ')'); });
+		Object.entries(c.inputs || cfg.inputs).forEach(([k, v]) => { g = g.replace(new RegExp(`\\b${k}\\b`, 'g'), '(' + v + ')'); });
 		g += `\npoke(cmprec, out1, cmpn, 0);\npoke(cmprec, out2, cmpn, 1);\ncmpn = cmpn + 1;\nif (cmpn >= ${len}) { poke(cmprec, samplerate, ${len}, 0); }\n`;
 		fs.writeFileSync(`${dir}/case${i}.genexpr`, g);
 		execFileSync(process.execPath, [path.join(__dirname, 'genexpr2cpp.js'), `${dir}/case${i}.genexpr`, 'Case' + i, `${dir}/Case${i}.h`]);
@@ -52,14 +53,15 @@ if (cmd === 'make') {
 		add(`buffer~ rec${i}${tag} @samps ${len + 1} 2`, 260 + 220 * i, 50, { numoutlets: 2 });
 		const w = add(`; rec${i}${tag} samptype float32; rec${i}${tag} writewave ${dir}/m${i}.wav`, 200, 640 + 40 * i, { maxclass: 'message', numinlets: 2 }); link(trg, i, w, 0);
 		const o1 = { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'dsp.gen', rect: [100, 100, 760, 640], boxes: [
-			{ box: { id: 'obj-1', maxclass: 'codebox', code: g, fontface: 0, fontname: '<Monospaced>', fontsize: 12, numinlets: 1, numoutlets: cfg.outs, outlettype: Array(cfg.outs).fill(''), patching_rect: [20, 60, 600, 400] } },
+			{ box: { id: 'obj-1', maxclass: 'codebox', code: g, fontface: 0, fontname: '<Monospaced>', fontsize: 12, numinlets: 1, numoutlets: outs, outlettype: Array(outs).fill(''), patching_rect: [20, 60, 600, 400] } },
 			{ box: { id: 'obj-2', maxclass: 'newobj', text: 'out 1', numinlets: 1, numoutlets: 0, patching_rect: [20, 500, 40, 22] } }], lines: [{ patchline: { source: ['obj-1', 0], destination: ['obj-2', 0] } }] };
 		const gen = add('gen~', 260 + 220 * i, 100, { outlettype: ['signal'], patcher: o1 }), mul = add('*~ 0.', 260 + 220 * i, 140, { numinlets: 2, outlettype: ['signal'] }); link(gen, 0, mul, 0); link(mul, 0, dac, 0);
 	});
 	fs.writeFileSync(dir + '/patch.txt', 'cmp_' + tag + '.maxpat');
 	fs.writeFileSync(dir + '/cmp_' + tag + '.maxpat', JSON.stringify({ patcher: { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'box', rect: [60, 90, 1000, 800], boxes, lines } }));
+	cpp += `static void load(const char* p, std::vector<float>& d, int c)\n{\n\tstd::FILE* f = std::fopen(p, "rb"); std::vector<float> t(d.size()); std::fseek(f, 44, SEEK_SET); if (std::fread(t.data(), 4, t.size(), f) != t.size()) std::printf("file corto\\n"); std::fclose(f); const size_t n = d.size() / (size_t) c;\n\tfor (size_t i = 0; i < n; ++i) for (size_t k = 0; k < (size_t) c; ++k) d[k * n + i] = t[i * (size_t) c + k];\n}\n`;
 	cpp += `template <class E> void run(int id, std::vector<float>& src, int n, double sr, const char* dir)\n{\n\tauto e = std::make_unique<E>(); e->prepare(sr); std::vector<float> rec((size_t) (n + 1) * 2, 0.0f);\n\te->bind_cmpsrc({ src.data(), n, 2 }); e->bind_cmprec({ rec.data(), n + 1, 2 });\n`;
-	(cfg.buffers || []).forEach(b => { cpp += `\tstd::vector<float> b_${b.name}((size_t) ${b.samps} * ${b.chans}, 0.0f); e->bind_${b.name}({ b_${b.name}.data(), ${b.samps}, ${b.chans} });\n`; });
+	(cfg.buffers || []).forEach(b => { cpp += `\tstd::vector<float> b_${b.name}((size_t) ${b.samps} * ${b.chans}, 0.0f);${b.file ? ` load("${fwd(path.resolve(path.dirname(a1), b.file))}", b_${b.name}, ${b.chans});` : ''} if constexpr (requires { e->bind_${b.name}({}); }) e->bind_${b.name}({ b_${b.name}.data(), ${b.samps}, ${b.chans} });\n`; });
 	cpp += `\tdouble in[8] {}, out[16] {}; for (int i = 0; i < n; ++i) e->tick(in, out);\n\tchar f[600]; std::snprintf(f, sizeof f, "%s/c%d.f32", dir, id); if (FILE* o = std::fopen(f, "wb")) { std::fwrite(rec.data(), 4, rec.size(), o); std::fclose(o); }\n}\n`;
 	cpp += `int main()\n{\n\tconst int n = ${len}; std::vector<float> src((size_t) n * 2); FILE* f = std::fopen("${dir}/src.wav", "rb"); std::fseek(f, 44, SEEK_SET); std::vector<float> t((size_t) n * 2); if (std::fread(t.data(), 4, t.size(), f) != t.size()) return 1; std::fclose(f);\n\tfor (int i = 0; i < n; ++i) { src[(size_t) i] = t[(size_t) i * 2]; src[(size_t) (n + i)] = t[(size_t) i * 2 + 1]; }\n${cfg.cases.map((_, i) => `\trun<Case${i}>(${i}, src, n, ${sr}.0, "${dir}");\n`).join('')}}\n`;
 	fs.writeFileSync(dir + '/cmp.cpp', cpp); fs.writeFileSync(dir + '/cases.json', JSON.stringify(cfg));

@@ -1,0 +1,244 @@
+// cex_mod_Keyframer - gen~ engine: the keyframer of Mutable Instruments Frames
+// (up to 64 keyframes of 4 values, interpolated with an easing curve per channel).
+// Original code: pichenettes/eurorack, frames/keyframer.cc and resources/lookup_tables.py
+// (MIT license, (c) Emilie Gillet).
+// The keyframes live in a buffer~ written by the display script (kfview.js):
+//   channel 0 = position 0..1, channels 1-4 = values 0..1, sorted by position; nk = how many.
+//
+// in1: gate (notes / transients / Trig)   in2: phasor~ 4n (Live's beat, for Sync)
+// out1-4: channels 0..1   out5: position 0..1   out6: step index (Step drive)
+// out7: trigger pulse 0/1   out8: keyframe that fired it
+
+//
+// v2: mode 1 = the Poly LFO of Frames (frames/poly_lfo.cc): four LFOs that read the 17 waves in buffer~ wt
+// (polywaves.js). shape picks the wave of channel 1, shspr moves the next channels along the waves; phspr > 0
+// spreads the phases (up to 1/4 cycle each), < 0 makes each channel faster than the one before; cpl bends
+// each phase with the sine of the next (> 0) or of the previous channel (< 0).
+// v3: rs1-4 = response of each channel, 0 linear to 100 exponential (60 dB), as the module does for its VCAs; and the
+// trigger: one pulse of tlen ms for every keyframe reached (Step: every step; Poly LFO: every cycle of channel 1).
+
+// ---- functions (must come before every statement) -----------------------------------------
+bounce(t) {
+	r = 0;
+	if (t < 1 / 2.75) r = 7.5625 * t * t;
+	else if (t < 2 / 2.75) { u = t - 1.5 / 2.75; r = 7.5625 * u * u + 0.75; }
+	else if (t < 2.5 / 2.75) { u = t - 2.25 / 2.75; r = 7.5625 * u * u + 0.9375; }
+	else { u = t - 2.625 / 2.75; r = 7.5625 * u * u + 0.984375; }
+	return r;
+}
+// Keyframer::Easing: 0 step, 1 linear, 2 in quartic, 3 out quartic, 4 sine, 5 bounce
+ease(x, curve) {
+	cv = floor(curve + 0.5);
+	y = x;
+	if (cv == 0) y = x < 0.5 ? 0 : 1;
+	else if (cv == 2) y = x * x * x * x;
+	else if (cv == 3) { u = 1 - x; y = 1 - u * u * u * u; }
+	else if (cv == 4) y = (1 - cos(x * PI)) * 0.5;
+	else if (cv == 5) y = bounce(x);
+	return y;
+}
+
+// linear to exponential
+curved(v, r) {
+	y = v;
+	if (r > 0) y = v + ((pow(1000, v) - 1) / 999 - v) * r * 0.01;
+	return y;
+}
+
+Buffer kf("cexkf");
+Param nk(0, min=0, max=64);
+Param frame(0, min=0, max=1);
+Param drive(0, min=0, max=2);
+Param lrate(0.25, min=0.001, max=40);
+Param sync(0, min=0, max=1);
+Param ratio(0.25, min=0.01, max=16);
+Param c1(0.5, min=0, max=1);
+Param c2(0.5, min=0, max=1);
+Param c3(0.5, min=0, max=1);
+Param c4(0.5, min=0, max=1);
+Param e1(1, min=0, max=5);
+Param e2(1, min=0, max=5);
+Param e3(1, min=0, max=5);
+Param e4(1, min=0, max=5);
+Buffer wt("cexwt");
+Param mode(0, min=0, max=1);
+Param shape(0, min=0, max=1);
+Param shspr(0, min=-1, max=1);
+Param phspr(0, min=-1, max=1);
+Param cpl(0, min=-1, max=1);
+Param frz(0, min=0, max=1);
+Param rst(0, min=0, max=1);
+Param rs1(0, min=0, max=100);
+Param rs2(0, min=0, max=100);
+Param rs3(0, min=0, max=100);
+Param rs4(0, min=0, max=100);
+Param tlen(100, min=1, max=5000);
+History held(-1);        // keyframe where the position is resting: it fires again only after leaving it
+History ppos(0);
+History lastn(-1);
+History lastcfg(-1);
+History mute(4800);      // no triggers while a set loads, or when keyframes or modes change
+History rest(0);
+History tleft(0);
+History tidx(0);
+History lastp0(0);
+Data phs(4);
+Data sval(4);
+Data pout(4);
+History z1(0);           // the four Poly LFO dials, smoothed like Frame
+History z2(0);
+History z3(0);
+History z4(0);
+History lastr(0);
+History lph(0);
+History sfr(0);          // Frame, smoothed (about 10 ms) as the knob ADC of Frames
+History lastgate(0);
+History bcount(0);
+History lastb(0);
+History sidx(0);
+
+n = floor(nk + 0.5);
+dv = floor(drive + 0.5);
+
+// ---- beat (Sync) and gate ---------------------------------------------------------------------
+b = in2;
+dif = b - lastb;
+if (b < lastb - 0.5) bcount = bcount + 1;
+running = abs(b - lastb) > 0;
+lastb = b;
+sph = wrap((bcount + b) * ratio, 0, 1);
+sg = (sync > 0.5 && running && dv == 2 && wrap((bcount + b) * ratio * 2, 0, 1) < 0.5) ? 1 : 0;
+gt = (in1 > 0.5 || sg) ? 1 : 0;
+rising = gt && !lastgate;
+lastgate = gt;
+
+// ---- position ------------------------------------------------------------------------------------
+lph = wrap(lph + lrate / samplerate, 0, 1);
+sfr = sfr + 0.002 * (frame - sfr);
+pos = sfr;
+if (dv == 1) {
+	ph = (sync > 0.5 && running) ? sph : lph;
+	pos = wrap(ph + sfr, 0, 1);
+}
+if (dv == 2 && n > 0) {
+	if (rising) sidx = (sidx + 1) % n;
+	if (sidx >= n) sidx = 0;
+	pos = peek(kf, sidx, 0);
+}
+
+// ---- evaluation (Keyframer::Evaluate) ---------------------------------------------------------
+fire = 0;
+o1 = c1; o2 = c2; o3 = c3; o4 = c4;
+if (n > 0) {
+	// position = index of the first keyframe after pos (FindKeyframe)
+	k = n;
+	for (i = 0; i < n; i += 1) {
+		ti = peek(kf, min(i, n - 1), 0);
+		hit = (i < n) * (ti > pos) * (k == n);
+		k = hit ? i : k;
+	}
+	if (k == 0 || k == n) {
+		src = k == 0 ? 0 : n - 1;
+		o1 = peek(kf, src, 1); o2 = peek(kf, src, 2); o3 = peek(kf, src, 3); o4 = peek(kf, src, 4);
+	} else {
+		ta = peek(kf, k - 1, 0);
+		tb = peek(kf, k, 0);
+		x = clamp((pos - ta) / max(tb - ta, 0.000001), 0, 1);
+		a1 = peek(kf, k - 1, 1); a2 = peek(kf, k - 1, 2); a3 = peek(kf, k - 1, 3); a4 = peek(kf, k - 1, 4);
+		b1 = peek(kf, k, 1); b2 = peek(kf, k, 2); b3 = peek(kf, k, 3); b4 = peek(kf, k, 4);
+		o1 = a1 + (b1 - a1) * ease(x, e1);
+		o2 = a2 + (b2 - a2) * ease(x, e2);
+		o3 = a3 + (b3 - a3) * ease(x, e3);
+		o4 = a4 + (b4 - a4) * ease(x, e4);
+	}
+}
+
+// ---- Poly LFO (PolyLfo::Render) ---------------------------------------------------------------------
+if (mode > 0.5) {
+	q1 = z1 + 0.002 * (shape - z1); z1 = q1;
+	q2 = z2 + 0.002 * (shspr - z2); z2 = q2;
+	q3 = z3 + 0.002 * (phspr - z3); z3 = q3;
+	q4 = z4 + 0.002 * (cpl - z4); z4 = q4;
+	syn = sync > 0.5 && running;
+	if (dif < -0.5) dif = dif + 1;
+	if (dif < 0 || dif > 0.25) dif = 0;
+	inc = syn ? dif * ratio : lrate / samplerate;
+	if (frz > 0.5) inc = 0;
+	if (rst > 0.5 && lastr <= 0.5) {
+		for (i = 0; i < 4; i += 1) { poke(phs, 0, i); }
+	}
+	fire = rst > 0.5 && lastr <= 0.5;
+	lastr = rst;
+	p0 = wrap(peek(phs, 0) + inc, 0, 1);
+	if (syn && frz <= 0.5) p0 = sph;
+	poke(phs, p0, 0);
+	if (p0 < lastp0 - 0.5) fire = 1;
+	lastp0 = p0;
+	spd = q3 < 0 ? (3 * q3 * q3 - q3) * 0.25 : 0;      // octaves between a channel and the next
+	for (i = 1; i < 4; i += 1) {
+		pn = q3 < 0 ? peek(phs, i) + inc * pow(2, spd * i) : p0 + q3 * 0.25 * i;
+		poke(phs, wrap(pn, 0, 1), i);
+	}
+	cc = (q4 + 3 * q4 * abs(q4)) * 0.25 * 0.15625;
+	for (i = 0; i < 4; i += 1) {
+		nb = cc > 0 ? (i + 1) % 4 : (i + 3) % 4;
+		pc = wrap(peek(phs, i) + peek(sval, nb) * abs(cc), 0, 1);
+		poke(sval, sin(2 * PI * pc), i);
+		wi = wrap(q1 * 15.9998 + q2 * 4 * i, 0, 16);
+		wa = floor(wi);
+		px = pc * 256;
+		pi0 = min(floor(px), 255);
+		pf = px - pi0;
+		ia = wa * 257 + pi0;
+		va = peek(wt, ia, 0); vb = peek(wt, ia + 1, 0);
+		vc = peek(wt, ia + 257, 0); vd = peek(wt, ia + 258, 0);
+		va = va + (vb - va) * pf;
+		vc = vc + (vd - vc) * pf;
+		poke(pout, va + (vc - va) * (wi - wa), i);
+	}
+	o1 = peek(pout, 0); o2 = peek(pout, 1); o3 = peek(pout, 2); o4 = peek(pout, 3);
+}
+
+// ---- trigger ------------------------------------------------------------------------------------------
+cfg = dv + mode * 4;
+if (n != lastn || cfg != lastcfg) { mute = samplerate * 0.1; held = -1; }
+lastn = n;
+lastcfg = cfg;
+if (mode < 0.5 && n > 0) {
+	if (dv == 2) { fire = rising; tidx = sidx; }
+	else {
+		// the keyframes between the last position and this one
+		lo = min(ppos, pos) - 0.0005;
+		hi = max(ppos, pos) + 0.0005;
+		jump = dv == 1 && hi - lo > 0.5;       // the loop starts again
+		got = -1;
+		for (i = 0; i < n; i += 1) {
+			ti = peek(kf, min(i, n - 1), 0);
+			ins = jump ? (ti >= hi - 0.001) + (ti <= lo + 0.001) > 0 : (ti >= lo) * (ti <= hi);
+			got = (i < n) * ins * (i != held) > 0 ? i : got;
+		}
+		if (got >= 0) { fire = 1; held = got; tidx = got; }
+		if (held >= 0) {
+			if (abs(peek(kf, held, 0) - pos) > 0.001) held = -1;
+		}
+	}
+}
+ppos = pos;
+gap = samplerate * 0.003;
+if (mute > 0) { mute = mute - 1; fire = 0; }
+if (rest > 0) { rest = rest - 1; fire = 0; }
+if (tleft > 0) tleft = tleft - 1;
+tn = tlen * 0.001 * samplerate;
+if (fire > 0.5) {
+	tleft = tleft > 0 ? tn + gap : tn;        // a short gap when the pulse before is still high
+	rest = samplerate * 0.005;
+}
+
+out1 = curved(o1, rs1);
+out2 = curved(o2, rs2);
+out3 = curved(o3, rs3);
+out4 = curved(o4, rs4);
+out7 = tleft > 0 && tleft <= tn;
+out8 = tidx;
+out5 = pos;
+out6 = sidx;

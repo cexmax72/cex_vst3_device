@@ -129,6 +129,22 @@ while (la().k !== 'eof') {
 	body.push(stmt());
 }
 
+// argomenti di funzione che sono tabelle: li legge peek, dim o channels, anche attraverso un'altra funzione
+const isBuf = (f, i) => funcs[f].buf && funcs[f].buf.has(funcs[f].a[i]);
+for (let again = true; again;) {
+	again = false;
+	Object.values(funcs).forEach(f => {
+		f.buf = f.buf || new Set();
+		const w = e => {
+			if (!e || typeof e !== 'object') return;
+			if (Array.isArray(e)) return e.forEach(w);
+			if (e.t === 'call') e.a.forEach((x, i) => { if (x.t === 'var' && f.a.includes(x.v) && !f.buf.has(x.v) && ((i === 0 && ['peek', 'dim', 'channels'].includes(e.f)) || (funcs[e.f] && isBuf(e.f, i)))) { f.buf.add(x.v); again = true; } });
+			Object.values(e).forEach(w);
+		};
+		w(f.b);
+	});
+}
+
 // ---- C++
 const CONST = { samplerate: 'sr', TWOPI: '6.283185307179586', twopi: '6.283185307179586', PI: '3.141592653589793', pi: '3.141592653589793', HALFPI: '1.5707963267948966', E: '2.718281828459045' };
 const members = new Set(Object.values(decl).flat().map(d => d.n));
@@ -213,7 +229,7 @@ o += decl.Delay.map(d => `\t\tm_${d.n}.step();\n`).join('') + body.map(s => S(s,
 for (const f of Object.values(funcs)) {
 	scope = new Set(f.a);
 	const n = nret(f.b), lo = [...locals(f.b)].filter(x => !f.a.includes(x));
-	o += `\t${n > 1 ? `std::array<double, ${n}>` : 'double'} f_${f.n}(${f.a.map(a => 'double v_' + a).join(', ')}) noexcept\n\t{\n${lo.length ? `\t\tdouble ${lo.map(x => 'v_' + x + ' = 0.0').join(', ')};\n` : ''}${f.b.map(s => S(s, 2)).join('')}\t}\n`;
+	o += `\t${n > 1 ? `std::array<double, ${n}>` : 'double'} f_${f.n}(${f.a.map(a => (f.buf.has(a) ? 'const gen::Buffer& v_' : 'double v_') + a).join(', ')}) noexcept\n\t{\n${lo.length ? `\t\tdouble ${lo.map(x => 'v_' + x + ' = 0.0').join(', ')};\n` : ''}${f.b.map(s => S(s, 2)).join('')}\t}\n`;
 }
 o += `\tdouble sr = 48000.0;\n\tgen::Noise rng;\n`;
 P.forEach(q => { o += `\tdouble m_${q.n} = ${q.def};\n`; });

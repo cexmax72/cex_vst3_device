@@ -28,8 +28,8 @@ int main(int c, char** a)
     p->enableAllBuses(); Head h; p->setPlayHead(&h); p->setRateAndBufferSizeDetails(48000, 512); p->prepareToPlay(48000, 512);
     juce::AudioBuffer<float> b(juce::jmax(p->getTotalNumInputChannels(), p->getTotalNumOutputChannels()), 512); int on = 0, off = 0; float peak = 0;
     for (int i = 0; i < 187; ++i) { h.ppq = i * 512 / 24000.0; for (int q = 0; q < b.getNumChannels(); ++q) juce::FloatVectorOperations::fill(b.getWritePointer(q), 0.8f, 512);
-        juce::MidiBuffer m; p->processBlock(b, m); for (const auto e : m) { if (e.getMessage().isNoteOn()) ++on; if (e.getMessage().isNoteOff()) ++off; } peak = juce::jmax(peak, b.getMagnitude(0, 0, 512)); }
-    printf("notes out: %d on, %d off  peak %.3f\n", on, off, peak);
+        juce::MidiBuffer m; if (t[0]->isInstrument && (i == 2 || i == 100)) m.addEvent(i == 2 ? juce::MidiMessage::noteOn(1, 60, 1.0f) : juce::MidiMessage::noteOff(1, 60), 10); p->processBlock(b, m); for (const auto e : m) { if (e.getMessage().isNoteOn()) ++on; if (e.getMessage().isNoteOff()) ++off; } peak = juce::jmax(peak, b.getMagnitude(0, 0, 512)); }
+    printf("notes out: %d on, %d off  peak %.3f\n", on, off, peak); if (t[0]->isInstrument && peak < .001f) { puts("FAIL lo strumento non suona"); return 1; }
     // sidechain: con Source = Side l'uscita deve dipendere solo dal secondo ingresso
     juce::AudioProcessorParameter* sp = nullptr; for (auto* q : p->getParameters()) { if (q->getName(32) == "Source") sp = q; if (q->getName(32) == "Algo") q->setValue(.375f); }   // CrossMod: Ring, che tace senza portante
     if (sp != nullptr && p->getTotalNumInputChannels() == 4) {

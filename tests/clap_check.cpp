@@ -44,18 +44,19 @@ int main(int, char** a)
     mem.reserve(64); ptr.reserve(16);
     auto mk = [&](bool isIn, uint32_t n, std::vector<clap_audio_buffer_t>& v) { for (uint32_t i = 0; i < n; ++i) { clap_audio_port_info_t inf {}; ap->get(p, i, isIn, &inf); ptr.emplace_back(); for (uint32_t c = 0; c < inf.channel_count; ++c) { mem.emplace_back(N, isIn ? 0.8f : 0.0f); ptr.back().push_back(mem.back().data()); } v.push_back({ ptr.back().data(), nullptr, inf.channel_count, 0, 0 }); } };
     mk(true, ni, in); mk(false, no, out);
-    Out o; Ev ev; float peak = 0; const int blocks = (int) (2 * sr / N);
+    bool inst = false; for (auto* q = d->features; *q; ++q) inst = inst || std::string(*q) == "instrument"; Out o; Ev ev; float peak = 0; const int blocks = (int) (2 * sr / N);
     for (int b = 0; b < blocks; ++b) {
         clap_event_transport_t t {}; t.header = { sizeof(t), 0, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_TRANSPORT, 0 };
         t.flags = CLAP_TRANSPORT_HAS_TEMPO | CLAP_TRANSPORT_HAS_BEATS_TIMELINE | CLAP_TRANSPORT_HAS_TIME_SIGNATURE | CLAP_TRANSPORT_IS_PLAYING;
         t.tempo = 120; t.song_pos_beats = (clap_beattime) std::llround(b * (double) N / sr * 2.0 * CLAP_BEATTIME_FACTOR); t.tsig_num = t.tsig_denom = 4;
+        ev.v.clear(); if (inst && (b == 2 || b == 100)) { clap_event_note_t n {}; n.header = { sizeof(n), 10, CLAP_CORE_EVENT_SPACE_ID, (uint16_t) (b == 2 ? CLAP_EVENT_NOTE_ON : CLAP_EVENT_NOTE_OFF), 0 }; n.note_id = 1; n.key = 60; n.velocity = 1; ev.v.emplace_back((const char*) &n, (const char*) &n + sizeof(n)); }
         clap_input_events_t ie { &ev, evSize, evGet }; clap_output_events_t oe { &o, push };
         clap_process_t pr { b * (int64_t) N, N, &t, in.data(), out.data(), ni, no, &ie, &oe };
         OK(p->process(p, &pr) != CLAP_PROCESS_ERROR, "process");
         if (no) for (uint32_t i = 0; i < N; ++i) peak = std::max(peak, std::fabs(out[0].data32[0][i]));
     }
     printf("notes out: %d on, %d off (as MIDI %d)  peak %.3f\n", o.on, o.off, o.midi, peak);
-    std::string s1, s2; clap_ostream_t os { &s1, wr }; OK(st && st->save(p, &os), "save"); Rd r { &s1, 0 }; clap_istream_t is { &r, rd }; OK(st->load(p, &is), "load state");
+    OK(! inst || peak > .001f, "lo strumento non suona"); std::string s1, s2; clap_ostream_t os { &s1, wr }; OK(st && st->save(p, &os), "save"); Rd r { &s1, 0 }; clap_istream_t is { &r, rd }; OK(st->load(p, &is), "load state");
     clap_ostream_t o2 { &s2, wr }; st->save(p, &o2); OK(s1 == s2, "state differs"); printf("state ok, %zu bytes\n", s1.size());
     p->stop_processing(p); p->deactivate(p); p->destroy(p); e->deinit(); puts("PASS"); return 0;
 }

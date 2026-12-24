@@ -1,6 +1,6 @@
 # Roadmap VST3 e CLAP
 
-Aggiornata il 23/12/2026. I device Max for Live restano come sono: i plug-in si affiancano.
+Aggiornata il 24/12/2026. I device Max for Live restano come sono: i plug-in si affiancano.
 
 ## Decisioni
 
@@ -12,7 +12,7 @@ Aggiornata il 23/12/2026. I device Max for Live restano come sono: i plug-in si 
 
 ## Modulazioni interne
 
-Una parte comune a tutti gli instrument, da progettare con il primo della fase 3:
+Una parte comune a tutti gli instrument, costruita con Cex TableOsc il 24/12/2026 (`dsp/mod`, `plugins/common/ModParams.h`):
 
 | Motore | Viene da | Cosa fa |
 |---|---|---|
@@ -22,7 +22,7 @@ Una parte comune a tutti gli instrument, da progettare con il primo della fase 3
 | Keyframes | Keyframer | dissolvenze fra fotogrammi salvati |
 | Euclid | Euclid | quattro ritmi euclidei |
 
-Da decidere nel mockup: quanti motori insieme, come si collega un'uscita a un parametro, quali motori ripartono a ogni nota.
+Due modulatori insieme (Mod A e Mod B), ognuno con uno dei cinque motori e quattro uscite, più inviluppo, LFO, velocity e rotella. Si collegano in una griglia, al massimo otto alla volta. Per ognuno si sceglie Free (uno per tutte le note) o Note (uno per voce, riparte con la nota). Descrizione nella [scheda di TableOsc](TableOsc.md).
 
 ## Fasi
 
@@ -31,7 +31,7 @@ Da decidere nel mockup: quanti motori insieme, come si collega un'uscita a un pa
 | 0. Prove | Plug-in minimi: CLAP con JUCE 9, uscita MIDI, clip trascinata, Launchpad, Roto-Control | Preparata; si chiude dopo le prove a mano su tutti i plug-in |
 | 1. Pilota | `Cex GrainDelay` e la libreria comune: pannello, snapshot, sync, prove automatiche | Costruito il 23/12/2026, suona come il device M4L; restano le prove a mano |
 | 2. Effetti | Dynamics, Filter, Reverb, ModalFx, CrossMod, Resonator, Granular, Spectral | Costruiti, da provare a mano: Cex Dynamics, Cex Filter e Cex Reverb il 23/12/2026, Cex ModalFx, Cex CrossMod, Cex Resonator, Cex Granular e Cex Spectral il 24/12/2026 |
-| 3. Instrument con motore nostro | Modulazioni interne, poi TableOsc, Additive, Gendy, Pulsar, Terrain, Ambient | 6 instrument |
+| 3. Instrument con motore nostro | Modulazioni interne, poi TableOsc, Additive, Gendy, Pulsar, Terrain, Ambient | 6 instrument. Costruiti il 24/12/2026: modulazioni interne e Cex TableOsc |
 | 4. Instrument da codice MIT | MacroVoice, Strings, ShapeOsc, ModalVoice, TideOsc, Wavetable, HarmOsc | 13 instrument |
 | 5. Batterie | OrbitDrum, amenbreak | 15 instrument |
 | 6. MIDI | Permute, RandomSeq, DrumMap, Conductor e Part uniti | 4 plug-in, soprattutto per Bitwig |
