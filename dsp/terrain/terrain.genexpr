@@ -1,0 +1,419 @@
+// terrain.genexpr - cex_instr_Terrain: 8 voices of wave terrain synthesis in stereo.
+// ter: 8 surfaces x 6 levels x 257 x 257 heights, written by tr_tables.js. Every level has half the detail of the one
+// before: the voice reads the two levels around the one its pitch can carry, so high notes do not alias.
+// A closed orbit runs on the surface once per cycle of the note; the height under the point is the sound.
+// sh: the orbit (radius 1) from Sides, Star, Petals, Stretch and Shear, as running sums of 1024 points (x and y, twice: one is
+// read while the other is written). The difference of two sums is the mean of a piece of the orbit: each voice takes a piece
+// as long as its step, so the corners get rounder for high notes and do not alias.
+// Two points for the stereo image, two per sample (oversampling) with a half-band filter.
+// eco: one point per sample and no half-band filter. The piece of the orbit is longer and the level of detail one step
+// higher, so high notes get a little darker instead of aliasing. The switch waits for the 5 ms dip of dk: no click.
+// Outputs: left, right, then for the display: centre x, centre y, radius, rotation (turns), morph of the last voice
+Param tune(0);
+Buffer ter("ter");
+Param sfa(0);
+Param sfb(1);
+Param mor(0.3);
+Param det(1);
+Param wrp(0.2);
+Param smo(0.1);
+Param sid(5);
+Param sta(0.35);
+Param rad(0.42);
+Param cx(-0.12);
+Param cy(0.08);
+Param pet(0);
+Param stc(0);
+Param rot(0.1);
+Param shr(0);
+Param wid(0.4);
+Param mmd(1);
+Param syn(0);
+Param rat(0.08);
+Param dvb(4);
+Param mxy(0.3);
+Param mra(0);
+Param mmo(0.2);
+Param eat(0.02);
+Param edc(1.2);
+Param era(0.35);
+Param emo(0);
+Param fty(0);
+Param cut(4000);
+Param res(0.2);
+Param fen(0.25);
+Param fky(0.5);
+Param att(0.008);
+Param dca(0.6);
+Param sus(0.6);
+Param rel(0.9);
+Param gli(0);
+Param lev(-6);
+Param frz(0);
+Param nv(8);
+Param eco(0);
+Param bend(0);
+Param bps(2);
+Param bt(0);
+Param play(0);
+Data sh(1025, 4);
+Data vo(8, 18);
+Data st(8, 16);
+History cn(0);
+History hs(0);
+History si(0);
+History svm(0);
+History spd(6.3);
+History bk(0);
+History cxs(0);
+History cys(0);
+History lx(1);
+History ly(0);
+History ro(0);
+History mp(0);
+History mq(1);
+History bto(0);
+History w1(0);
+History w2(0);
+History w3(0);
+History w4(0);
+History z1(0);
+History z2(0);
+History z3(0);
+History z4(0);
+History m1(0);
+History m2(0);
+History m3(0);
+History m4(0);
+History ss(5);
+History sr1(0.35);
+History pe(0);
+History sc(0);
+History sk(0);
+History sx(0);
+History sy(0);
+History sd(1);
+History sw(0);
+History srd(0.42);
+History smr(0.3);
+History swd(0.4);
+History gn(0);
+History cua(-1);
+History cub(-1);
+History ecu(0);
+History dk(0);
+History ser(0);
+History lastp(60);
+History first(1);
+History lv(0);
+// vo: 0 pitch 1 target 2 gate 3 volume 4 velocity 5 note 6 order 7 phase 8 cycles per sample 9 volume stage
+//     10 envelope 11 its stage 12 level of detail 13 radius 14 morph 15 filter g 16 filter k 17 gain
+// st, for each side (+8): 0 last even sample 1-3 odd samples 4 5 DC filter 6 7 filter
+// in1: 1 when a note arrives, in2: pitch, in3: velocity (0 = off)
+nev = in1;
+nall = 0;
+np = in2;
+nw = in3;
+born = -1;
+if (nev > 0.5) {
+	if (nall > 0.5) { for (j = 0; j < 8; j += 1) { poke(vo, 0, j, 2); } }
+	if (nw > 0.5) {
+		best = 0;
+		bs = 1000000000;
+		for (j = 0; j < 8; j += 1) {
+			if (j < nv) {
+				cc = peek(vo, j, 2) > 0.5 ? 10 + peek(vo, j, 6) : peek(vo, j, 3);
+				if (peek(vo, j, 5) == np && peek(vo, j, 3) > 0.0001) { cc = -1; }
+				if (cc < bs) { bs = cc; best = j; }
+			}
+		}
+		ser = ser + 1;
+		if (bs >= 0) { poke(vo, gli > 0.001 && first < 0.5 ? lastp : np, best, 0); }
+		poke(vo, np, best, 1);
+		poke(vo, 1, best, 2);
+		poke(vo, (nw / 127) * (0.4 + 0.6 * nw / 127), best, 4);
+		poke(vo, np, best, 5);
+		poke(vo, ser, best, 6);
+		poke(vo, 0, best, 9);
+		poke(vo, 0, best, 11);
+		lastp = np;
+		first = 0;
+		born = best;
+		lv = best;
+	} else if (np > 0.5) {
+		for (j = 0; j < 8; j += 1) { if (peek(vo, j, 5) == np) { poke(vo, 0, j, 2); } }
+	}
+}
+o1 = 0;
+o2 = 0;
+// ---- controls without steps
+ka = 0.002;
+ss = ss + (sid - ss) * ka;
+sr1 = sr1 + (sta - sr1) * ka;
+pe = pe + (pet - pe) * ka;
+sc = sc + (stc - sc) * ka;
+sk = sk + (shr - sk) * ka;
+sx = sx + (cx - sx) * ka;
+sy = sy + (cy - sy) * ka;
+sd = sd + (det - sd) * ka;
+sw = sw + (wrp - sw) * ka;
+srd = srd + (rad - srd) * ka;
+smr = smr + (mor - smr) * ka;
+swd = swd + (wid - swd) * ka;
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+// another surface: the sound goes down and up again in 10 ms
+if (cua < 0) { cua = sfa; cub = sfb; ecu = eco; }
+if (cua != sfa || cub != sfb || ecu != eco) {
+	dk = dk - 200 / samplerate;
+	if (dk <= 0) { dk = 0; cua = sfa; cub = sfb; ecu = eco; }
+} else { dk = min(1, dk + 200 / samplerate); }
+hn = 4;
+hk = 2;
+srl = 0.25 * samplerate;
+if (ecu > 0.5) { hn = 2; hk = 4; srl = 0.5 * srl; }
+
+// ---- the orbit, 2 points per sample
+px = pow(2, sc);
+py = 1 / px;
+pz = 1 / (1 + 0.6 * pe);
+for (j = 0; j < 2; j += 1) {
+	a = TWOPI * si / 1024;
+	n0 = floor(min(11.999, ss));
+	nf = min(12, ss) - n0;
+	q = TWOPI / n0;
+	m = a - q * floor(a / q + 0.5);
+	k0 = (cos(0.5 * q) / cos(m)) * (1 - 0.7 * sr1 * (1 - abs(m) / (0.5 * q)));
+	q = TWOPI / (n0 + 1);
+	m = a - q * floor(a / q + 0.5);
+	k1 = (n0 > 10.5 ? 1 : cos(0.5 * q) / cos(m)) * (1 - 0.7 * sr1 * (1 - abs(m) / (0.5 * q)));
+	k0 = k0 + (k1 - k0) * nf;
+	x = k0 * cos(a);
+	y = k0 * sin(a);
+	if (pe > 0.0005) { x = (x + pe * cos(5 * a)) * pz; y = (y - pe * sin(5 * a)) * pz; }
+	x = x * px;
+	y = y * py;
+	x = x + sk * y;
+	if (si < 0.5) { cxs = 0; cys = 0; poke(sh, 0, 0, 2 - 2 * bk); poke(sh, 0, 0, 3 - 2 * bk); }
+	cxs = cxs + x;
+	cys = cys + y;
+	poke(sh, cxs, si + 1, 2 - 2 * bk);
+	poke(sh, cys, si + 1, 3 - 2 * bk);
+	if (si > 0.5) { svm = max(svm, (x - lx) * (x - lx) + (y - ly) * (y - ly)); }
+	lx = x;
+	ly = y;
+	si = si + 1;
+	if (si > 1023) { si = 0; bk = 1 - bk; spd = 1024 * sqrt(svm); svm = 0; }
+}
+
+// ---- Motion: 0 Circle, 1 Wander, 2 Steps; 4 movements (x, y, radius, morph)
+mi = syn > 0.5 ? bps / dvb : rat;
+if (frz < 0.5) {
+	mp = mp + mi / samplerate;
+	mq = mq + mi / samplerate;
+	if (syn > 0.5 && play > 0.5 && bt != bto) {
+		er = bt / dvb - mp;
+		er = er - floor(er + 0.5);
+		mp = mp + 0.2 * er;
+	}
+	ro = wrap(ro + rot / samplerate, 0, 1);
+}
+bto = bt;
+if (mp >= 1) { mp = mp - 1; if (mq > 0.5) { mq = 0; w1 = z1; w2 = z2; w3 = z3; w4 = z4; z1 = noise(); z2 = noise(); z3 = noise(); z4 = noise(); } }
+if (mp < 0) { mp = mp + 1; }
+x = mp * mp * (3 - 2 * mp);
+t1 = mmd < 0.5 ? cos(TWOPI * mp) : (mmd < 1.5 ? w1 + (z1 - w1) * x : z1);
+t2 = mmd < 0.5 ? sin(TWOPI * mp) : (mmd < 1.5 ? w2 + (z2 - w2) * x : z2);
+t3 = mmd < 0.5 ? sin(TWOPI * mp) : (mmd < 1.5 ? w3 + (z3 - w3) * x : z3);
+t4 = mmd < 0.5 ? cos(TWOPI * mp) : (mmd < 1.5 ? w4 + (z4 - w4) * x : z4);
+m1 = m1 + (t1 - m1) * 0.003;
+m2 = m2 + (t2 - m2) * 0.003;
+m3 = m3 + (t3 - m3) * 0.003;
+m4 = m4 + (t4 - m4) * 0.003;
+ox = sx + 0.6 * mxy * m1;
+oy = sy + 0.6 * mxy * m2;
+cr = cos(TWOPI * ro);
+sr2 = sin(TWOPI * ro);
+
+// ---- envelopes
+ra = 1 / (max(0.001, att) * samplerate);
+rd = 1 - exp(-4 / (max(0.005, dca) * samplerate));
+rr = 1 - exp(-5 / (max(0.005, rel) * samplerate));
+ea = 1 / (max(0.001, eat) * samplerate);
+ed = 1 - exp(-4 / (max(0.005, edc) * samplerate));
+cn = cn + 1;
+if (cn > 7) { cn = 0; }
+for (j = 0; j < 8; j += 1) {
+	en = peek(vo, j, 3);
+	ga = peek(vo, j, 2);
+	if (j >= nv) { ga = 0; }
+	if (ga > 0.5) {
+		if (peek(vo, j, 9) < 0.5) {
+			en = en + ra;
+			if (en >= 1) { en = 1; poke(vo, 1, j, 9); }
+		} else { en = en + (sus - en) * rd; }
+	} else { en = en - en * rr; if (en < 0.00003) { en = 0; } }
+	poke(vo, en, j, 3);
+	if (en > 0 || j == born) {
+		me = peek(vo, j, 10);
+		if (peek(vo, j, 11) < 0.5) {
+			me = me + ea;
+			if (me >= 1) { me = 1; poke(vo, 1, j, 11); }
+		} else { me = me - me * ed; }
+		poke(vo, me, j, 10);
+
+		// pitch, filter and level of detail: one voice per sample, at once for a new note
+		if (j == cn || j == born) {
+			pc = peek(vo, j, 0);
+			pc = pc + (peek(vo, j, 1) - pc) * (1 - exp(-8 / (max(0.0005, 0.35 * gli) * samplerate)));
+			poke(vo, pc, j, 0);
+			fq = min(440 * pow(2, (pc - 69 + tune + bend) / 12), 0.3 * samplerate);
+			poke(vo, fq / samplerate, j, 8);
+			r = clamp(srd + era * me + 0.5 * mra * m3, 0, 1.6);
+			poke(vo, r, j, 13);
+			poke(vo, clamp(smr + emo * me + 0.5 * mmo * m4, 0, 1), j, 14);
+			// widths of the surface in one cycle of the note: the highest harmonic is this x 24 / 2^level
+			wd = 0.5 * r * spd * sd * (1 + 0.75 * sw);
+			poke(vo, clamp(max(5 * smo, log2(max(0.0001, wd * 24 * fq / srl))), 0, 5), j, 12);
+			poke(vo, 0.55 / (0.12 + min(0.8, 1.6 * r * sd)), j, 17);
+			fc = clamp(cut * pow(2, 6 * fen * en + fky * (pc - 60) / 12), 20, 0.45 * samplerate);
+			poke(vo, tan(PI * fc / samplerate), j, 15);
+			poke(vo, 2 * (1 - 0.97 * res), j, 16);
+		}
+
+		inc = peek(vo, j, 8);
+		ph = peek(vo, j, 7);
+		r = peek(vo, j, 13);
+		mr = peek(vo, j, 14);
+		li = peek(vo, j, 12);
+		l0 = min(4, floor(li));
+		lf = li - l0;
+		ba = (cua * 6 + l0) * 66049;
+		bb = (cub * 6 + l0) * 66049;
+		bc = 2 * bk;
+		hw = clamp(hk * 1024 * inc, 2, 300);
+		iw = 0.5 / hw;
+		e1 = 0;
+		e2 = 0;
+		d1 = 0;
+		d2 = 0;
+		for (h = 0; h < hn; h += 1) {
+			// the rotation turns the shape and not the point, or Rotate would change the pitch
+			p = ph - ro;
+			if (h > 1.5) { p = p + 0.5 * inc; }
+			p = (p - floor(p)) * 1024 - hw;
+			p = p < 0 ? p + 1024 : p;
+			i0 = min(1023, floor(p));
+			pf = p - i0;
+			x = peek(sh, i0, bc);
+			x = -(x + (peek(sh, i0 + 1, bc) - x) * pf);
+			y = peek(sh, i0, bc + 1);
+			y = -(y + (peek(sh, i0 + 1, bc + 1) - y) * pf);
+			p = p + 2 * hw;
+			if (p >= 1024) { p = p - 1024; x = x + peek(sh, 1024, bc); y = y + peek(sh, 1024, bc + 1); }
+			i0 = min(1023, floor(p));
+			pf = p - i0;
+			q = peek(sh, i0, bc);
+			x = (x + q + (peek(sh, i0 + 1, bc) - q) * pf) * iw;
+			q = peek(sh, i0, bc + 1);
+			y = (y + q + (peek(sh, i0 + 1, bc + 1) - q) * pf) * iw;
+			sg = h == 0 || h == 2 ? -0.25 : 0.25;
+			u = ox + r * (x * cr - y * sr2) + sg * swd;
+			v = oy + r * (x * sr2 + y * cr) + 0.6 * sg * swd;
+			u = 0.5 * u * sd + 0.5;
+			v = 0.5 * v * sd + 0.5;
+			if (sw > 0.0005) {
+				x = v + 0.13;
+				x = x - floor(x);
+				x = x < 0.5 ? 16 * x * (0.5 - x) : -16 * (x - 0.5) * (1 - x);
+				y = u + 0.4;
+				y = y - floor(y);
+				y = y < 0.5 ? 16 * y * (0.5 - y) : -16 * (y - 0.5) * (1 - y);
+				u = u + 0.12 * sw * x;
+				v = v + 0.12 * sw * y;
+			}
+			u = (u - floor(u)) * 256;
+			v = (v - floor(v)) * 256;
+			iu = min(255, floor(u));
+			iv = min(255, floor(v));
+			fu = u - iu;
+			fv = v - iv;
+			ix = ba + iv * 257 + iu;
+			x = peek(ter, ix, 0);
+			x = x + (peek(ter, ix + 1, 0) - x) * fu;
+			y = peek(ter, ix + 257, 0);
+			y = y + (peek(ter, ix + 258, 0) - y) * fu;
+			z = x + (y - x) * fv;
+			if (lf > 0.001) {
+				ix = ix + 66049;
+				x = peek(ter, ix, 0);
+				x = x + (peek(ter, ix + 1, 0) - x) * fu;
+				y = peek(ter, ix + 257, 0);
+				y = y + (peek(ter, ix + 258, 0) - y) * fu;
+				z = z + (x + (y - x) * fv - z) * lf;
+			}
+			if (mr > 0.0005) {
+				ix = bb + iv * 257 + iu;
+				x = peek(ter, ix, 0);
+				x = x + (peek(ter, ix + 1, 0) - x) * fu;
+				y = peek(ter, ix + 257, 0);
+				y = y + (peek(ter, ix + 258, 0) - y) * fu;
+				zb = x + (y - x) * fv;
+				if (lf > 0.001) {
+					ix = ix + 66049;
+					x = peek(ter, ix, 0);
+					x = x + (peek(ter, ix + 1, 0) - x) * fu;
+					y = peek(ter, ix + 257, 0);
+					y = y + (peek(ter, ix + 258, 0) - y) * fu;
+					zb = zb + (x + (y - x) * fv - zb) * lf;
+				}
+				z = z + (zb - z) * mr;
+			}
+			if (h < 0.5) { e1 = z; } else if (h < 1.5) { e2 = z; } else if (h < 2.5) { d1 = z; } else { d2 = z; }
+		}
+		ph = ph + inc;
+		poke(vo, ph - floor(ph), j, 7);
+		kd = 1 - TWOPI * 0.08 * inc;
+		g = peek(vo, j, 15);
+		k = peek(vo, j, 16);
+		c1 = 1 / (1 + g * (g + k));
+		c2 = g * c1;
+		c3 = g * c2;
+		am = en * peek(vo, j, 4) * peek(vo, j, 17);
+		for (h = 0; h < 2; h += 1) {
+			b = 8 * h;
+			ze = h < 0.5 ? e1 : e2;
+			zo = h < 0.5 ? d1 : d2;
+			x = ze;
+			if (ecu < 0.5) {
+				x = 0.5 * peek(st, j, b) + 0.28125 * (peek(st, j, b + 1) + peek(st, j, b + 2)) - 0.03125 * (zo + peek(st, j, b + 3));
+				poke(st, ze, j, b);
+				poke(st, peek(st, j, b + 2), j, b + 3);
+				poke(st, peek(st, j, b + 1), j, b + 2);
+				poke(st, zo, j, b + 1);
+			}
+			y = x - peek(st, j, b + 4) + kd * peek(st, j, b + 5);
+			poke(st, x, j, b + 4);
+			poke(st, y, j, b + 5);
+			a1 = peek(st, j, b + 6);
+			a2 = peek(st, j, b + 7);
+			u3 = y - a2;
+			u1 = c1 * a1 + c2 * u3;
+			u2 = a2 + c2 * a1 + c3 * u3;
+			poke(st, fixdenorm(2 * u1 - a1), j, b + 6);
+			poke(st, fixdenorm(2 * u2 - a2), j, b + 7);
+			x = fty < 0.5 ? u2 : (fty < 1.5 ? k * u1 : y - k * u1 - u2);
+			if (h < 0.5) { o1 = o1 + x * am; } else { o2 = o2 + x * am; }
+		}
+	}
+}
+hs = hs + 1;
+o1 = o1 * gn * dk;
+o2 = o2 * gn * dk;
+// many loud voices together: soft ceiling
+out1 = o1 > 0.7 ? 0.7 + 0.3 * tanh((o1 - 0.7) / 0.3) : (o1 < -0.7 ? -0.7 + 0.3 * tanh((o1 + 0.7) / 0.3) : o1);
+out2 = o2 > 0.7 ? 0.7 + 0.3 * tanh((o2 - 0.7) / 0.3) : (o2 < -0.7 ? -0.7 + 0.3 * tanh((o2 + 0.7) / 0.3) : o2);
+out3 = ox;
+out4 = oy;
+out5 = peek(vo, lv, 3) > 0 ? peek(vo, lv, 13) : srd;
+out6 = ro;
+out7 = peek(vo, lv, 3) > 0 ? peek(vo, lv, 14) : smr;

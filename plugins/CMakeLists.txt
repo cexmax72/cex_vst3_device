@@ -64,3 +64,6 @@ cex_plugin(CexGendy "Cex Gendy" CxGe TRUE
 cex_plugin(CexPulsar "Cex Pulsar" CxPu TRUE
     SOURCES pulsar/Processor.cpp pulsar/Editor.cpp
     CLAP_FEATURES instrument synthesizer granular stereo VST3_CATEGORIES Instrument Synth)
+cex_plugin(CexTerrain "Cex Terrain" CxTe TRUE
+    SOURCES terrain/Processor.cpp terrain/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)

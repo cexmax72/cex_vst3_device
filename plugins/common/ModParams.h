@@ -27,15 +27,17 @@ struct Adder {
 	void c(const S& id, const S& n, const juce::StringArray& o, int d) { l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(id, 1), n, o, d)); }
 	void b(const S& id, const S& n, bool d = false) { l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(id, 1), n, d)); }
 };
+// come sono i modulatori appena aperto lo strumento
+struct Start { int engine[cexmod::kMods] { 0, 1 }; bool note[cexmod::kMods] { true, false }; float rate[cexmod::kMods] { .5f, 1.5f }, attack = 10, decay = 600; std::vector<cexmod::Link> more; };      // more: altri collegamenti gia' fatti
 // first = primo collegamento gia' fatto (sorgente, destinazione, quanto)
-inline void add(Layout& l, const juce::StringArray& dests, cexmod::Link first)
+inline void add(Layout& l, const juce::StringArray& dests, cexmod::Link first, const Start& start = {})
 {
 	Adder p { l }; juce::StringArray src { "None" }; src.addArray(sourceNames); const Range u { 0, 1 }, w { -1, 1 };
-	p.f("env_attack", "Env Attack", expo(1, 5000), 10, time()); p.f("env_decay", "Env Decay", expo(5, 8000), 600, time()); p.f("lfo_rate", "LFO Rate", expo(.05f, 20), 1, hertz()); p.c("lfo_div", "LFO Division", divNames, 7); p.b("lfo_sync", "LFO Sync");
-	for (int k = 0; k < cexmod::kLinks; ++k) { const S a = "link" + S(k + 1) + "_", n = "Link " + S(k + 1) + " "; const bool on = k == 0 && first.src >= 0; p.c(a + "src", n + "Source", src, on ? first.src + 1 : 0); p.c(a + "dst", n + "Destination", dests, on ? first.dst : 0); p.f(a + "amt", n + "Amount", w, on ? (float) first.amount : .3f, bip()); }
+	p.f("env_attack", "Env Attack", expo(1, 5000), start.attack, time()); p.f("env_decay", "Env Decay", expo(5, 8000), start.decay, time()); p.f("lfo_rate", "LFO Rate", expo(.05f, 20), 1, hertz()); p.c("lfo_div", "LFO Division", divNames, 7); p.b("lfo_sync", "LFO Sync");
+	for (int k = 0; k < cexmod::kLinks; ++k) { const S a = "link" + S(k + 1) + "_", n = "Link " + S(k + 1) + " "; const auto q = k == 0 ? first : k <= (int) start.more.size() ? start.more[(size_t) (k - 1)] : cexmod::Link(); const bool on = q.src >= 0; p.c(a + "src", n + "Source", src, on ? q.src + 1 : 0); p.c(a + "dst", n + "Destination", dests, on ? q.dst : 0); p.f(a + "amt", n + "Amount", w, on ? (float) q.amount : .3f, bip()); }
 	for (int m = 0; m < cexmod::kMods; ++m) {
 		const S a = m ? "b_" : "a_", n = m ? "B " : "A "; const cexmod::ModSet d;
-		p.c(a + "engine", n + "Engine", engineNames, m); p.b(a + "sync", n + "Sync"); p.b(a + "note", n + "Restart on Note", m == 0); p.f(a + "rate", n + "Rate", expo(.05f, 20), m ? 1.5f : .5f, hertz()); p.c(a + "div", n + "Division", divNames, 7);
+		p.c(a + "engine", n + "Engine", engineNames, start.engine[m]); p.b(a + "sync", n + "Sync"); p.b(a + "note", n + "Restart on Note", start.note[m]); p.f(a + "rate", n + "Rate", expo(.05f, 20), start.rate[m], hertz()); p.c(a + "div", n + "Division", divNames, 7);
 		p.f(a + "shape", n + "Tide Shape", u, .5f, pct()); p.f(a + "slope", n + "Tide Slope", u, .5f, pct()); p.f(a + "smooth", n + "Tide Smooth", u, .5f, pct()); p.f(a + "shift", n + "Tide Shift", u, .7f, pct()); p.c(a + "cycle", n + "Tide Cycle", { "AD", "Loop", "AR" }, 1); p.c(a + "outs", n + "Tide Outputs", { "Gates", "Ampl", "Phase", "Freq" }, 2);
 		p.f(a + "interp", n + "Drunk Interp", u, .6f, pct()); p.f(a + "random", n + "Drunk Random", u, .4f, pct()); p.f(a + "step", n + "Drunk Step", u, .5f, pct()); p.f(a + "evolve", n + "Drunk Evolve", u, 0, pct()); p.f(a + "width", n + "Drunk Width", u, .5f, pct()); p.f(a + "breath", n + "Drunk Breath", u, 0, pct()); p.b(a + "freeze", n + "Drunk Freeze");
 		static constexpr int ty[] { 0, 0, 2, 0, 1, 1 }; static constexpr float mn[] { .25f, .4f, .6f, .5f, .3f, .7f }, ax[] { .5f, .5f, .3f, .5f, .2f, .2f }; p.i(a + "length", n + "Segments", 1, 6, 4);

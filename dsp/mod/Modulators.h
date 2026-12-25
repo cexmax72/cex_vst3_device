@@ -26,7 +26,7 @@ struct ModSet
 	struct Rhythm { double beats = .25, chance = 1, attack = 0, length = 60; int steps = 16, fill = 5, rotate = 0, shape = 1; }; std::array<Rhythm, 4> rhythm;
 };
 struct Link { int src = -1, dst = 0; double amount = 0; };
-struct Settings { double attack = 10, decay = 500, lfoHz = 1, lfoBeats = 1; bool lfoSync = false; std::array<ModSet, kMods> mod; std::array<Link, kLinks> link; };
+struct Settings { double attack = 10, decay = 500, lfoHz = 1, lfoBeats = 1; bool lfoSync = false, still = false; std::array<ModSet, kMods> mod; std::array<Link, kLinks> link; };      // still: i modulatori A e B restano dove sono
 
 // quattro uscite di un modulatore; ce n'e' uno per voce e uno comune
 class Unit
@@ -105,28 +105,29 @@ public:
 	void noteOn(int v, double velocity, const Clock& c)
 	{
 		env[(size_t) v].on(); vel[(size_t) v] = velocity; gates[(size_t) v] = true; newest = v; ++count;
-		for (int m = 0; m < kMods; ++m) { auto& u = voice[(size_t) v][(size_t) m]; const int n = std::max(1, keys[(size_t) m].n); u.restart(c.beat, (count + n - 2) % n); u.hit(); shared[(size_t) m].hit(); }
+		for (int m = 0; m < kMods; ++m) { auto& u = voice[(size_t) v][(size_t) m]; const int n = std::max(1, keys[(size_t) m].n); u.restart(c.beat, (count + n - 2) % n); u.hit(); shared[(size_t) m].hit(); once[(size_t) v][(size_t) m] = true; }
 	}
 	void noteOff(int v) { gates[(size_t) v] = false; env[(size_t) v].off(); }
 	// una volta per passo, prima delle voci
 	void tick(const Settings& s, const Clock& c)
 	{
 		if (s.lfoSync) phase = c.beat / s.lfoBeats; else phase += s.lfoHz / rate; phase -= std::floor(phase); lfo = std::sin(6.283185307179586 * phase); bool any = false; for (const bool g : gates) any = any || g;
-		for (int m = 0; m < kMods; ++m) if (! s.mod[(size_t) m].note) shared[(size_t) m].tick(s.mod[(size_t) m], c, any, keys[(size_t) m].n);
+		for (int m = 0; m < kMods; ++m) if (! s.mod[(size_t) m].note && ! s.still) shared[(size_t) m].tick(s.mod[(size_t) m], c, any, keys[(size_t) m].n);
 	}
 	// le somme per una voce; quando la nota comincia si chiama due volte senza avanzare il resto
 	void tick(int v, const Settings& s, const Clock& c, Sums& sums)
 	{
 		std::array<double, kSources> x; x[kEnv] = env[(size_t) v].tick(s.attack, s.decay, rate); x[kLfo] = lfo; x[kVel] = vel[(size_t) v]; x[kWheel] = wheel;
-		for (int m = 0; m < kMods; ++m) { const auto& q = s.mod[(size_t) m]; auto& u = q.note ? voice[(size_t) v][(size_t) m] : shared[(size_t) m]; if (q.note) u.tick(q, c, gates[(size_t) v], keys[(size_t) m].n); for (int i = 0; i < 4; ++i) x[(size_t) (kA1 + m * 4 + i)] = u.out[(size_t) i]; }
+		for (int m = 0; m < kMods; ++m) { const auto& q = s.mod[(size_t) m]; auto& u = q.note ? voice[(size_t) v][(size_t) m] : shared[(size_t) m]; if (q.note && moves(v, m, s)) u.tick(q, c, gates[(size_t) v], keys[(size_t) m].n); for (int i = 0; i < 4; ++i) x[(size_t) (kA1 + m * 4 + i)] = u.out[(size_t) i]; }
 		sums.fill(0); for (const auto& l : s.link) if (l.src >= 0 && l.src < kSources && l.dst >= 0 && l.dst < Dests) sums[(size_t) l.dst] += l.amount * x[(size_t) l.src];
 		if (v == newest) shown = x;
 	}
 	// senza voci le sorgenti comuni si muovono lo stesso sullo schermo
-	void rest(const Settings& s, const Clock& c) { shown[kEnv] = env[(size_t) newest].tick(s.attack, s.decay, rate); shown[kLfo] = lfo; shown[kWheel] = wheel; for (int m = 0; m < kMods; ++m) { const auto& q = s.mod[(size_t) m]; auto& u = q.note ? voice[(size_t) newest][(size_t) m] : shared[(size_t) m]; if (q.note) u.tick(q, c, gates[(size_t) newest], keys[(size_t) m].n); for (int i = 0; i < 4; ++i) shown[(size_t) (kA1 + m * 4 + i)] = u.out[(size_t) i]; } }
+	void rest(const Settings& s, const Clock& c) { shown[kEnv] = env[(size_t) newest].tick(s.attack, s.decay, rate); shown[kLfo] = lfo; shown[kWheel] = wheel; for (int m = 0; m < kMods; ++m) { const auto& q = s.mod[(size_t) m]; auto& u = q.note ? voice[(size_t) newest][(size_t) m] : shared[(size_t) m]; if (q.note && moves(newest, m, s)) u.tick(q, c, gates[(size_t) newest], keys[(size_t) m].n); for (int i = 0; i < 4; ++i) shown[(size_t) (kA1 + m * 4 + i)] = u.out[(size_t) i]; } }
 	const Unit& watched(int m, bool note) const { return note ? voice[(size_t) newest][(size_t) m] : shared[(size_t) m]; }
 	double controlRate() const { return rate; }
 private:
+	bool moves(int v, int m, const Settings& s) { auto& o = once[(size_t) v][(size_t) m]; const bool y = ! s.still || o; o = false; return y; }      // fermi, danno un solo valore per nota
 	// le 17 onde del Poly LFO di Frames, ricostruite dalle formule (frames/resources/waveforms.py, licenza MIT, (c) Emilie Gillet)
 	void makeWaves()
 	{
@@ -144,6 +145,6 @@ private:
 			const auto [lo, hi] = std::minmax_element(w.begin(), w.end()); for (int i = 0; i <= 256; ++i) waves[(size_t) (k * 257 + i)] = (float) ((w[(size_t) (i % 256)] - *lo) / (*hi - *lo));
 		}
 	}
-	double rate = 3000, phase = 0, lfo = 0; int count = 0; std::array<Unit, kMods> shared; std::array<std::array<Unit, kMods>, Voices> voice; std::array<Decay, Voices> env; std::array<double, Voices> vel {}; std::array<bool, Voices> gates {}; std::array<float, 17 * 257> waves {};
+	double rate = 3000, phase = 0, lfo = 0; int count = 0; std::array<Unit, kMods> shared; std::array<std::array<Unit, kMods>, Voices> voice; std::array<Decay, Voices> env; std::array<double, Voices> vel {}; std::array<bool, Voices> gates {}; std::array<std::array<bool, kMods>, Voices> once {}; std::array<float, 17 * 257> waves {};
 };
 }
