@@ -102,11 +102,13 @@ private:
 	}
 	void begin(int i, int n, double velocity, const Settings& s, const Clock& c)
 	{
-		auto& v = voice[(size_t) i]; const bool was = v.live, gate = v.env.on; v.note = n; v.held = true; v.age = ++clock; v.ticks = 0; slide(v, s, gate && s.glide >= 1); v.env.start(1 - s.velo + s.velo * velocity); mods.noteOn(i, velocity, c); const auto old = v.was;
+		if (! tuned) settle(s); auto& v = voice[(size_t) i]; const bool was = v.live, gate = v.env.on; v.note = n; v.held = true; v.age = ++clock; v.ticks = 0; slide(v, s, gate && s.glide >= 1); v.env.start(1 - s.velo + s.velo * velocity); mods.noteOn(i, velocity, c); const auto old = v.was;
 		if (! was) self().idle(v, s);
 		v.live = true; v.slip.fill(0); mods.tick(i, s.mod, c, v.sum); if (was) for (size_t d = 0; d < (size_t) kDests; ++d) v.slip[d] = old[d] - v.sum[d];
 		aimAll(v, s); v.from = v.to; self().ready(v, s, ! was);
 	}
+	// volume e altezza generali: li segue step(); la primissima nota, che arriva prima, li trova gia' al loro posto
+	void settle(const Settings& s) { const double t = s.transp + s.fine / 100 + s.bend * bend, g = std::pow(10, s.level / 20); tune = tuned ? tune + (t - tune) * .1 : t; gain = tuned ? gain + (g - gain) * .05 : g; tuned = true; }
 	// dalle somme ai comandi della voce
 	void aimAll(Voice& v, const Settings& s)
 	{
@@ -117,8 +119,7 @@ private:
 	}
 	void step(const Settings& s, const Clock& c)
 	{
-		const double t = s.transp + s.fine / 100 + s.bend * bend, g = std::pow(10, s.level / 20); tune = tuned ? tune + (t - tune) * .1 : t; gain = gain < 0 ? g : gain + (g - gain) * .05; tuned = true;
-		mods.tick(s.mod, c); view.sounding = false; for (int i = 0; i < kVoices; ++i) if (auto& v = voice[(size_t) i]; v.live) { mods.tick(i, s.mod, c, v.sum); aimAll(v, s); view.sounding = true; } else view.voice[(size_t) i].amp = 0, view.voice[(size_t) i].on = false;
+		settle(s); mods.tick(s.mod, c); view.sounding = false; for (int i = 0; i < kVoices; ++i) if (auto& v = voice[(size_t) i]; v.live) { mods.tick(i, s.mod, c, v.sum); aimAll(v, s); view.sounding = true; } else view.voice[(size_t) i].amp = 0, view.voice[(size_t) i].on = false;
 		if (! voice[(size_t) mods.newest].live) mods.rest(s.mod, c); view.source = mods.shown; view.newest = mods.newest;
 		for (int m = 0; m < kMods; ++m) { const auto& u = mods.watched(m, s.mod.mod[(size_t) m].note); auto& w = view.mod[(size_t) m]; w.pos = u.pos; w.active = u.active; w.step = u.step; w.raw = u.raw; }
 		if (--histLeft <= 0) { histLeft = every; const int h = (scope.head.load(std::memory_order_relaxed) + 1) % Scope::size; for (size_t i = 0; i < kSources; ++i) scope.hist[i][(size_t) h].store((float) mods.shown[i], std::memory_order_relaxed); scope.head.store(h, std::memory_order_release); self().watch(); }

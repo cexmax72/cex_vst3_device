@@ -2109,6 +2109,7 @@ class Part {
 	}
 	void Init(uint16_t* reverb_buffer, double sr);
 	void set_material(const CexMaterial* m) { for (auto& r : resonator_) r.set_material(m); }
+	void scramble(uint32_t k) { for (auto& p : plucker_) p.rng_.state ^= k; for (auto& s : string_) s.rng_.state ^= k; }      // copie diverse, rumori diversi
 	void Clear() { dirty_ = true; reverb_.Clear(); }
 	int32_t active_voice() const { return active_voice_; }
 	void Process(

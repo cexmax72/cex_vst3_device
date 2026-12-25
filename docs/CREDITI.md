@@ -23,6 +23,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/ambient` | codice nostro (`cex_instr_Ambient`); l'idea di riunire grani, corde, ritmi e delay viene da AMBIENTWS: nessun codice preso | AGPLv3, come il progetto |
 | `libs/plaits` | `plaits/dsp` e `stmlib`, stesso repository, Copyright 2012-2021 Emilie Gillet; versione a 64 bit per Max di [Volker Böhm](https://vboehm.net), Copyright 2019 | MIT, testo sotto; modifiche del 2026 elencate in `libs/plaits/README.md` |
 | `dsp/macrovoice` | codice nostro (`cex_instr_MacroVoice`) intorno a `libs/plaits` | AGPLv3, come il progetto |
+| `dsp/strings` | codice nostro (`cex_instr_Strings`) intorno a `dsp/resonator/Voices.h` | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |

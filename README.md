@@ -2,7 +2,7 @@
 
 Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https://github.com/cexmax72/cex_m4l_device), per usarli in Bitwig Studio e in Ableton Live senza Max.
 
-**Stato (25/12/2026):** 16 plug-in costruiti su 28. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
+**Stato (25/12/2026):** 17 plug-in costruiti su 28. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
 
 | Plug-in | Tipo | Stato |
 |---|---|---|
@@ -22,6 +22,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 | [Cex Terrain](docs/Terrain.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 | [Cex Ambient](docs/Ambient.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 | [Cex MacroVoice](docs/MacroVoice.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
+| [Cex Strings](docs/Strings.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 
 ![Cex GrainDelay](docs/img/GrainDelay_grain.png)
 ![Cex Dynamics](docs/img/Dynamics_env.png)
@@ -43,6 +44,8 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 
 ![Cex MacroVoice](docs/img/MacroVoice_strike.png)
 
+![Cex Strings](docs/img/Strings_bench.png)
+
 - [Roadmap](docs/ROADMAP.md): fasi, funzioni disponibili nei due formati, licenze
 - [Crediti e licenze](docs/CREDITI.md)
 - [Mockup](docs/mockup/): ipotesi di interfaccia
@@ -53,7 +56,7 @@ Servono CMake, Ninja e Visual Studio Build Tools 2022, dopo `git submodule updat
 
 ```
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP CexReverb_VST3 CexReverb_CLAP CexModalFx_VST3 CexModalFx_CLAP CexCrossMod_VST3 CexCrossMod_CLAP CexResonator_VST3 CexResonator_CLAP CexGranular_VST3 CexGranular_CLAP CexSpectral_VST3 CexSpectral_CLAP CexTableOsc_VST3 CexTableOsc_CLAP CexAdditive_VST3 CexAdditive_CLAP CexGendy_VST3 CexGendy_CLAP CexPulsar_VST3 CexPulsar_CLAP CexTerrain_VST3 CexTerrain_CLAP CexAmbient_VST3 CexAmbient_CLAP CexMacroVoice_VST3 CexMacroVoice_CLAP
+cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP CexReverb_VST3 CexReverb_CLAP CexModalFx_VST3 CexModalFx_CLAP CexCrossMod_VST3 CexCrossMod_CLAP CexResonator_VST3 CexResonator_CLAP CexGranular_VST3 CexGranular_CLAP CexSpectral_VST3 CexSpectral_CLAP CexTableOsc_VST3 CexTableOsc_CLAP CexAdditive_VST3 CexAdditive_CLAP CexGendy_VST3 CexGendy_CLAP CexPulsar_VST3 CexPulsar_CLAP CexTerrain_VST3 CexTerrain_CLAP CexAmbient_VST3 CexAmbient_CLAP CexMacroVoice_VST3 CexMacroVoice_CLAP CexStrings_VST3 CexStrings_CLAP
 ```
 
 ## Licenza

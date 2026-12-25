@@ -20,6 +20,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex Terrain` | Terrain Map, Relief, Cycle Map ([pagina interattiva](Terrain_mockup.html), da scaricare e aprire nel browser) | **Relief** (25/12/2026) |
 | `Cex Ambient` | Time Field, Four Gauges, Signal Flow ([pagina interattiva](Ambient_mockup.html), da scaricare e aprire nel browser) | **Four Gauges** (25/12/2026) |
 | `Cex MacroVoice` | Timbre Field, Control Sweeps, Strike Scope ([pagina interattiva](MacroVoice_mockup.html), da scaricare e aprire nel browser) | **Strike Scope** (25/12/2026) |
+| `Cex Strings` | String Bench, Decay Waterfall, Strum Lanes ([pagina interattiva](Strings_mockup.html), da scaricare e aprire nel browser) | **String Bench** (25/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)

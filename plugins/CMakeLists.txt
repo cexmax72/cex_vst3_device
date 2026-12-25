@@ -85,3 +85,6 @@ cex_plugin(CexMacroVoice "Cex MacroVoice" CxMv TRUE
     SOURCES macrovoice/Processor.cpp macrovoice/Editor.cpp
     CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
 target_link_libraries(CexMacroVoice PRIVATE cex_macrovoice)
+cex_plugin(CexStrings "Cex Strings" CxSt TRUE
+    SOURCES strings/Processor.cpp strings/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
