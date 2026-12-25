@@ -28,6 +28,8 @@ protected:
 	juce::Component& push(const juce::String& label, float x, float y, float w, float h, std::function<void()>, std::function<bool()> lit = nullptr, float px = 12.5f);
 	virtual void advance(bool visible) = 0;                                   // 40 volte al secondo
 	virtual bool acts(const juce::String& /*id*/) const { return true; }      // le manopole che adesso non agiscono sono sbiadite
+	virtual bool onPage(const juce::String& /*id*/) const { return true; }    // le manopole di una pagina non scelta sono nascoste
+	virtual juce::String label(const juce::String& /*id*/) const { return {}; }      // vuota: il nome del parametro
 	juce::RangedAudioParameter& param(const juce::String& id) const { return *proc.apvts.getParameter(id); }
 	int choice(const juce::String& id) const { return juce::roundToInt(proc.apvts.getRawParameterValue(id)->load()); }
 	Host& proc; juce::Component content;

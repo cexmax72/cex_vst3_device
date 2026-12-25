@@ -16,6 +16,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex TableOsc` | Wave Scope, Table Map, Signal Path ([pagina interattiva](TableOsc_mockup.html), da scaricare e aprire nel browser) | **Table Map** (24/12/2026), con gli editor dei modulatori ([mockup](TableOsc_editor.html)) |
 | `Cex Additive` | Spectrum Editor, Morph Map, Partial Tracks ([pagina interattiva](Additive_mockup.html), da scaricare e aprire nel browser) | **Spectrum Editor** (25/12/2026) |
 | `Cex Gendy` | Polygon Scope, Walk Plane, Cycle History ([pagina interattiva](Gendy_mockup.html), da scaricare e aprire nel browser) | **Polygon Scope** (25/12/2026) |
+| `Cex Pulsar` | Train Scope, Formant Map, Grain Plane ([pagina interattiva](Pulsar_mockup.html), da scaricare e aprire nel browser) | **Train Scope** (25/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)

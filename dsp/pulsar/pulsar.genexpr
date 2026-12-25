@@ -1,0 +1,303 @@
+// pulsar.genexpr - cex_instr_Pulsar: 8 voices of pulsar synthesis in stereo (after Roads, Microsound, chapter 4).
+// Every voice has three trains of pulses, one for each formant. The rate of the train is the pitch (Tone) or a rhythm (Rhythm);
+// every pulse starts a pulsaret: Cycles periods of a waveform at the frequency of the formant, under an envelope.
+// tab (written by pl_tables.js): 8 waves x 17 levels x 1025 (every level has 0.707 of the harmonics of the one before),
+// 6 envelopes x 1025, then 5 vowels x (3 frequencies as log2 + 3 levels).
+// A pulse starts between two samples, where its train says, and its edges last at least 6 samples: high notes do not alias.
+// All the controls of the timbre are read when a pulse starts, so they never click.
+// Outputs: left, right, then for the display: pulses of the last voice, octaves of movement of its formants, its rate in Hz
+Param tune(0);
+Buffer tab("tab");
+Param wav(0);
+Param env(2);
+Param cyc(2);
+Param skw(0);
+Param gbd(0);
+Param ovl(0.5);
+Param fa(420);
+Param fb(1100);
+Param fc(2600);
+Param la(1);
+Param lb(0.6);
+Param lc(0.35);
+Param pa(0);
+Param pb(-0.3);
+Param pc(0.3);
+Param shf(0);
+Param trk(0.25);
+Param spr(1);
+Param dtn(0.05);
+Param vow(0);
+Param ton(0);
+Param tmo(0);
+Param syn(0);
+Param rat(8);
+Param dvb(0.5);
+Param swp(0);
+Param swt(1);
+Param jit(0);
+Param bur(4);
+Param rst(0);
+Param rnm(0);
+Param chn(0);
+Param lsy(0);
+Param lra(0.12);
+Param ldv(4);
+Param lfo(0.2);
+Param edc(0.8);
+Param fen(0.3);
+Param att(0.005);
+Param dca(0.6);
+Param sus(0.7);
+Param rel(0.7);
+Param gli(0);
+Param lev(-6);
+Param frz(0);
+Param nv(8);
+Param bend(0);
+Param bps(2);
+Param bt(0);
+Param play(0);
+Data vo(8, 13);
+Data tn(24, 3);
+Data gr(96, 7);
+Data rr(16, 2);
+History cn(0);
+History lp(0);
+History bto(0);
+History gn(0);
+History tl(0);
+History ta(0);
+History tb(0);
+History dx1(0);
+History dy1(0);
+History dx2(0);
+History dy2(0);
+History ser(0);
+History lastp(60);
+History first(1);
+History lv(0);
+// vo: 0 pitch 1 target 2 gate 3 volume 4 velocity 5 note 6 order 7 sweep (1 to 0) 8 pulses per sample 9 volume stage 10 envelope 11 octaves moved
+// tn (voice x 3 + formant): 0 phase 1 length of this period 2 pulses so far
+// gr (voice x 12 + formant x 4 + slot): 0 age 1 length (samples; age >= length = free) 2 cycles 3 wave 4 left 5 right 6 envelope
+// rr: the last 16 random values, played again by Freeze
+// in1: 1 when a note arrives, in2: pitch, in3: velocity (0 = off)
+nev = in1;
+nall = 0;
+np = in2;
+nw = in3;
+born = -1;
+if (nev > 0.5) {
+	if (nall > 0.5) { for (j = 0; j < 8; j += 1) { poke(vo, 0, j, 2); } }
+	if (nw > 0.5) {
+		best = 0;
+		bs = 1000000000;
+		for (j = 0; j < 8; j += 1) {
+			if (j < nv) {
+				cc = peek(vo, j, 2) > 0.5 ? 10 + peek(vo, j, 6) : peek(vo, j, 3);
+				if (peek(vo, j, 5) == np && peek(vo, j, 3) > 0.0001) { cc = -1; }
+				if (cc < bs) { bs = cc; best = j; }
+			}
+		}
+		ser = ser + 1;
+		if (bs >= 0) { poke(vo, gli > 0.001 && first < 0.5 ? lastp : np, best, 0); }
+		if (peek(vo, best, 3) <= 0) { for (j = 0; j < 12; j += 1) { poke(gr, 0, best * 12 + j, 1); } }
+		poke(vo, np, best, 1);
+		poke(vo, 1, best, 2);
+		poke(vo, (nw / 127) * (0.4 + 0.6 * nw / 127), best, 4);
+		poke(vo, np, best, 5);
+		poke(vo, ser, best, 6);
+		poke(vo, 1, best, 7);
+		poke(vo, 0, best, 9);
+		poke(vo, 1, best, 10);
+		for (j = 0; j < 3; j += 1) {
+			poke(tn, 1, best * 3 + j, 0);
+			poke(tn, 1, best * 3 + j, 1);
+			poke(tn, 0, best * 3 + j, 2);
+		}
+		lastp = np;
+		first = 0;
+		born = best;
+		lv = best;
+	} else if (np > 0.5) {
+		for (j = 0; j < 8; j += 1) { if (peek(vo, j, 5) == np) { poke(vo, 0, j, 2); } }
+	}
+}
+o1 = 0;
+o2 = 0;
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+tl = tl + (ton - tl) * 0.002;
+
+// ---- LFO of the formants
+if (frz < 0.5) {
+	lp = lp + (lsy > 0.5 ? bps / ldv : lra) / samplerate;
+	if (lsy > 0.5 && play > 0.5 && bt != bto) {
+		er = bt / ldv - lp;
+		lp = lp + 0.2 * (er - floor(er + 0.5));
+	}
+	lp = lp - floor(lp);
+}
+sl = sin(TWOPI * lp);
+
+// ---- envelopes
+ra = 1 / (max(0.001, att) * samplerate);
+rd = 1 - exp(-4 / (max(0.005, dca) * samplerate));
+rs = 1 - exp(-5 / (max(0.005, rel) * samplerate));
+ed = 1 - exp(-4 / (max(0.005, edc) * samplerate));
+es = 1 / (max(0.01, swt) * samplerate);
+eg = 6 * samplerate / 48000;
+pk = 0.5 + 0.45 * skw;
+bd = 0.95 * gbd;
+cn = cn + 1;
+if (cn > 7) { cn = 0; }
+for (j = 0; j < 8; j += 1) {
+	en = peek(vo, j, 3);
+	ga = peek(vo, j, 2);
+	if (j >= nv) { ga = 0; }
+	if (ga > 0.5) {
+		if (peek(vo, j, 9) < 0.5) {
+			en = en + ra;
+			if (en >= 1) { en = 1; poke(vo, 1, j, 9); }
+		} else { en = en + (sus - en) * rd; }
+	} else { en = en - en * rs; if (en < 0.00003) { en = 0; } }
+	poke(vo, en, j, 3);
+	if (en > 0 || j == born) {
+		me = peek(vo, j, 10);
+		me = me - me * ed;
+		poke(vo, me, j, 10);
+		se = max(0, peek(vo, j, 7) - es);
+		poke(vo, se, j, 7);
+		// rate of the train: one voice per sample, at once for a new note
+		if (j == cn || j == born) {
+			pt = peek(vo, j, 0);
+			pt = pt + (peek(vo, j, 1) - pt) * (1 - exp(-8 / (max(0.0005, 0.35 * gli) * samplerate)));
+			poke(vo, pt, j, 0);
+			fq = tmo < 0.5 ? 440 * pow(2, (pt - 69 + tune + bend) / 12) : (syn > 0.5 ? bps / dvb : rat);
+			poke(vo, min(fq * pow(2, swp * se), 0.2 * samplerate) / samplerate, j, 8);
+		}
+		inc = peek(vo, j, 8);
+		for (i = 0; i < 3; i += 1) {
+			q = j * 3 + i;
+			r = inc * (1 + (i - 1) * dtn * 0.029) * peek(tn, q, 1);
+			ph = peek(tn, q, 0) + r;
+			// Rhythm with Sync: the pulses go towards the grid of Live
+			if (tmo > 0.5 && syn > 0.5 && play > 0.5 && (se <= 0 || swp == 0) && bt != bto) {
+				er = bt / dvb - ph;
+				ph = ph + 0.2 * (er - floor(er + 0.15));
+			}
+			if (ph >= 1) {
+				ph = min(1, ph - 1);
+				n = peek(tn, q, 2);
+				poke(tn, n + 1, q, 2);
+				m = n - 16 * floor(n / 16);
+				if (frz < 0.5 && i == 0) { poke(rr, noise(), m, 0); poke(rr, 0.5 + 0.5 * noise(), m, 1); }
+				poke(tn, 1 / (1 + 0.8 * jit * peek(rr, m, 0)), q, 1);
+				m = (n - (bur + rst) * floor(n / (bur + rst)) < bur && peek(rr, m, 1) >= rnm) ? 1 : 0;
+				lw = i < 0.5 ? la : (i < 1.5 ? lb : lc);
+				if (m > 0.5 && lw > 0) {
+					// frequency of the formant, in octaves
+					x = log2(fa);
+					y = log2(fb);
+					z = log2(fc);
+					u = (x + y + z) / 3;
+					x = i < 0.5 ? x : (i < 1.5 ? y : z);
+					x = u + (x - u) * spr;
+					if (vow > 0.001) {
+						v = max(0, vow - 1);
+						k = min(3, floor(v));
+						v = v - k;
+						y = 145550 + k * 6 + i;
+						z = peek(tab, y, 0) + (peek(tab, y + 6, 0) - peek(tab, y, 0)) * v;
+						y = y + 3;
+						u = peek(tab, y, 0) + (peek(tab, y + 6, 0) - peek(tab, y, 0)) * v;
+						v = min(1, vow);
+						x = x + (z - x) * v;
+						lw = lw * (1 + (u - 1) * v);
+					}
+					u = 2 * lfo * sl + 3 * fen * me;
+					if (i == 0) { poke(vo, u, j, 11); }
+					x = x + u + (shf + (tmo > 0.5 ? 1 : trk) * (peek(vo, j, 0) - 60) + (tmo > 0.5 ? tune + bend : 0)) / 12;
+					fd = clamp(pow(2, x), 20, 0.4 * samplerate) / samplerate;
+					// length: the envelope is shorter when the train leaves less room
+					dr = max(min(cyc / fd, (1 + 2.5 * ovl) / r), 2 * eg);
+					lw = lw * clamp(1 / sqrt(dr * r), 0.5, 3.5);
+					// a free place, or the one nearest to its end
+					w = j * 12 + i * 4;
+					s = w;
+					bs = -1;
+					for (h = 0; h < 4; h += 1) {
+						y = peek(gr, w + h, 1);
+						y = y > 0 ? peek(gr, w + h, 0) / y : 2;
+						if (y > bs) { bs = y; s = w + h; }
+					}
+					poke(gr, min(ph / r, 1), s, 0);
+					poke(gr, dr, s, 1);
+					poke(gr, dr * fd, s, 2);
+					k = clamp(ceil(2 * log2(256 * fd * (1 + abs(bd)) / 0.42)), 0, 16);
+					poke(gr, (wav * 17 + k) * 1025, s, 3);
+					y = i < 0.5 ? pa : (i < 1.5 ? pb : pc);
+					y = 0.25 * PI * (1 + y);
+					z = n - 2 * floor(n / 2);
+					poke(gr, lw * cos(y) * (z < 0.5 ? 1 : 1 - chn), s, 4);
+					poke(gr, lw * sin(y) * (z < 0.5 ? 1 - chn : 1), s, 5);
+					poke(gr, 139400 + env * 1025, s, 6);
+				}
+			}
+			poke(tn, ph, q, 0);
+		}
+		z1 = 0;
+		z2 = 0;
+		w = j * 12;
+		for (h = 0; h < 12; h += 1) {
+			s = w + h;
+			dr = peek(gr, s, 1);
+			if (dr > 0) {
+				ag = peek(gr, s, 0);
+				if (ag < dr) {
+					t = ag / dr;
+					x = peek(gr, s, 2) * (t + bd * t * (1 - t));
+					x = (x - floor(x)) * 1024;
+					k = floor(x);
+					u = peek(gr, s, 3) + k;
+					y = peek(tab, u, 0);
+					y = y + (peek(tab, u + 1, 0) - y) * (x - k);
+					x = 1024 * (t < pk ? 0.5 * t / pk : 0.5 + 0.5 * (t - pk) / (1 - pk));
+					k = min(1023, floor(x));
+					u = peek(gr, s, 6) + k;
+					v = peek(tab, u, 0);
+					y = y * (v + (peek(tab, u + 1, 0) - v) * (x - k));
+					v = min(ag, dr - ag) / eg;
+					if (v < 1) { y = y * v * v * (3 - 2 * v); }
+					z1 = z1 + y * peek(gr, s, 4);
+					z2 = z2 + y * peek(gr, s, 5);
+					poke(gr, ag + 1, s, 0);
+				} else { poke(gr, 0, s, 1); }
+			}
+		}
+		x = en * peek(vo, j, 4);
+		o1 = o1 + z1 * x;
+		o2 = o2 + z2 * x;
+	}
+}
+bto = bt;
+// ---- no DC, then Tone (darker or brighter around 900 Hz)
+k = 1 - TWOPI * 12 / samplerate;
+x = o1 - dx1 + k * dy1;
+dx1 = o1;
+dy1 = fixdenorm(x);
+y = o2 - dx2 + k * dy2;
+dx2 = o2;
+dy2 = fixdenorm(y);
+k = 1 - exp(-TWOPI * 900 / samplerate);
+ta = fixdenorm(ta + (x - ta) * k);
+tb = fixdenorm(tb + (y - tb) * k);
+u = dbtoa(-9 * tl) * gn * 0.6;
+v = dbtoa(9 * tl) * gn * 0.6;
+o1 = ta * u + (x - ta) * v;
+o2 = tb * u + (y - tb) * v;
+// many loud voices together: soft ceiling
+out1 = o1 > 0.7 ? 0.7 + 0.3 * tanh((o1 - 0.7) / 0.3) : (o1 < -0.7 ? -0.7 + 0.3 * tanh((o1 + 0.7) / 0.3) : o1);
+out2 = o2 > 0.7 ? 0.7 + 0.3 * tanh((o2 - 0.7) / 0.3) : (o2 < -0.7 ? -0.7 + 0.3 * tanh((o2 + 0.7) / 0.3) : o2);
+out3 = peek(tn, lv * 3, 2);
+out4 = peek(vo, lv, 3) > 0 ? peek(vo, lv, 11) : 2 * lfo * sl;
+out5 = peek(vo, lv, 3) > 0 ? peek(vo, lv, 8) * samplerate : 0;

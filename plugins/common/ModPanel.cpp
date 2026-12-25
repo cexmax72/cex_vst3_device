@@ -264,7 +264,7 @@ void Panel::timerCallback()
 {
 	rebuild(); syncValue(); const auto s = proc.modSettings(); const auto v = proc.watch(); const bool ed = edit && tab > 1; screen->setVisible(! ed); editor->setVisible(ed); if (ed) editor->advance(s, v); advance(! ed); matrix->advance(s, v); snaps->repaint(); for (auto* p : pushes) p->refresh(); if (editKey) editKey->refresh(); if (tab < 2) strip->repaint();
 	for (auto* d : dials) {
-		d->set({}, {}, acts(d->id)); if (d->dest < 0) continue;
+		d->setVisible(onPage(d->id)); d->set(label(d->id), {}, acts(d->id)); if (d->dest < 0) continue;
 		std::vector<Dial::Ring> r; for (const auto& l : s.link) if (l.src >= 0 && l.dst == d->dest) { const auto w = reach(l, s); r.push_back({ w.getStart(), w.getEnd(), tint(l.src) }); } const double live = v.sum[(size_t) d->dest]; const bool same = r.size() == d->rings.size() && std::equal(r.begin(), r.end(), d->rings.begin(), [](const auto& a, const auto& b) { return a.lo == b.lo && a.hi == b.hi && a.colour == b.colour; });
 		if (! same || (! r.empty() && (std::abs(live - d->live) > .002 || d->moving != v.sounding))) { d->rings = r; d->live = live; d->moving = v.sounding; d->repaint(); }
 	}
@@ -278,7 +278,7 @@ void Panel::timerCallback()
 }
 int Panel::destAt(juce::Point<float> p) const
 {
-	for (auto* d : dials) if (d->dest >= 0) { const auto q = d->getBounds().toFloat(); if (p.getDistanceFrom({ q.getCentreX(), q.getY() + d->cy }) < d->r + 14) return d->dest; }
+	for (auto* d : dials) if (d->dest >= 0 && d->isVisible()) { const auto q = d->getBounds().toFloat(); if (p.getDistanceFrom({ q.getCentreX(), q.getY() + d->cy }) < d->r + 14) return d->dest; }
 	if (matrix->getBounds().toFloat().contains(p)) return matrix->cell(p - matrix->getPosition().toFloat()).x; return -1;
 }
 void Panel::link(int src, int dst)
