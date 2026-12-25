@@ -32,6 +32,8 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/tideosc` | codice nostro (`cex_instr_TideOsc`) intorno a `libs/tides2` | AGPLv3, come il progetto |
 | `dsp/wavetable/Waves.cpp`, `dsp/wavetable/Model.h` | onde e algoritmo di `tides`, stesso repository, Copyright 2013-2014 Emilie Gillet; riscritto in virgola mobile | MIT, testo sotto e in `Waves.cpp` |
 | `dsp/wavetable/Synth.h` | codice nostro (`cex_instr_Wavetable`) | AGPLv3, come il progetto |
+| `dsp/harmosc/Model.h` | modo Two Bumps di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; riscritto in virgola mobile | MIT, testo sotto; versione modificata nel 2026 |
+| `dsp/harmosc/Synth.h` | codice nostro (`cex_instr_HarmOsc`) | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
