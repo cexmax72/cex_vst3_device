@@ -70,3 +70,18 @@ cex_plugin(CexTerrain "Cex Terrain" CxTe TRUE
 cex_plugin(CexAmbient "Cex Ambient" CxAm TRUE
     SOURCES ambient/Processor.cpp ambient/Editor.cpp
     CLAP_FEATURES instrument synthesizer granular stereo VST3_CATEGORIES Instrument Synth)
+# i 24 modelli di Cex MacroVoice: libreria a parte, le sue definizioni non toccano il resto
+file(GLOB_RECURSE CEX_PLAITS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../libs/plaits/*.cc)
+add_library(cex_macrovoice STATIC ../dsp/macrovoice/Model.cpp ${CEX_PLAITS})
+target_include_directories(cex_macrovoice PRIVATE ../libs/plaits)
+target_compile_definitions(cex_macrovoice PRIVATE TEST _USE_MATH_DEFINES)
+set_target_properties(cex_macrovoice PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(cex_macrovoice PRIVATE /W0)
+else()
+    target_compile_options(cex_macrovoice PRIVATE -w)
+endif()
+cex_plugin(CexMacroVoice "Cex MacroVoice" CxMv TRUE
+    SOURCES macrovoice/Processor.cpp macrovoice/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
+target_link_libraries(CexMacroVoice PRIVATE cex_macrovoice)

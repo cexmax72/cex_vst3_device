@@ -15,6 +15,7 @@ public:
 	double v = 0; bool on = false;
 	void start(double top) { peak = top; on = up = true; }
 	void stop() { on = up = false; }
+	double top() const { return peak; }
 	double tick(const Play& s, double kA, double cD, double cR) noexcept
 	{
 		if (up) { v += kA * peak; if (v >= peak) { v = peak; up = false; } } else if (on) v += (peak * s.sustain - v) * cD; else { v -= (v + .0068 * peak) * cR; if (v < 0) v = 0; } return v;
@@ -53,7 +54,7 @@ public:
 	{
 		if (velocity <= 0) { release(n, s); return; }
 		if (s.voices == 1) {
-			const bool legato = nHeld > 0; drop(n); if (nHeld < 128) held[(size_t) nHeld++] = n; auto& v = voice[0]; if (legato && v.env.on) { v.note = n; v.held = true; v.age = ++clock; slide(v, s, true); return; } begin(0, n, velocity, s, c); return;
+			const bool legato = nHeld > 0; drop(n); if (nHeld < 128) held[(size_t) nHeld++] = n; auto& v = voice[0]; if (legato && v.env.on && self().joins()) { v.note = n; v.held = true; v.age = ++clock; slide(v, s, true); return; } begin(0, n, velocity, s, c); return;
 		}
 		int k = -1; for (int i = 0; i < s.voices; ++i) if (voice[(size_t) i].env.on && voice[(size_t) i].note == n) k = i;
 		if (k < 0) for (int i = 0; i < s.voices; ++i) if (! voice[(size_t) i].env.on && (k < 0 || better(i, k))) k = i;
@@ -72,8 +73,8 @@ public:
 			if (at == 0) step(s, c); const int m = std::min(n - d, kStep - at);
 			for (int i = 0; i < m; ++i) l[d + i] = r[d + i] = 0;
 			for (auto& v : voice) if (v.live) {
-				const double k = 1.0 / kStep; for (int i = 0; i < m; ++i) { const double u = (at + i + 1) * k; double x[4]; for (size_t j = 0; j < 4; ++j) x[j] = v.from[j] + (v.to[j] - v.from[j]) * u; const double e = v.env.tick(s, kA, cD, cR); double o[2]; self().sound(v, x, e, o); const double g = e * x[3]; l[d + i] += (float) (o[0] * g); r[d + i] += (float) (o[1] * g); }
-				if (! v.env.on && v.env.v <= 0) v.live = false;
+				const double k = 1.0 / kStep; for (int i = 0; i < m; ++i) { const double u = (at + i + 1) * k; double x[4]; for (size_t j = 0; j < 4; ++j) x[j] = v.from[j] + (v.to[j] - v.from[j]) * u; const double e = self().envelope(v, s, kA, cD, cR); double o[2]; self().sound(v, x, e, o); const double g = e * x[3]; l[d + i] += (float) (o[0] * g); r[d + i] += (float) (o[1] * g); }
+				if (self().over(v)) v.live = false;
 			}
 			for (int i = 0; i < m; ++i) { peakL = std::max(peakL, (double) std::fabs(l[d + i])); peakR = std::max(peakR, (double) std::fabs(r[d + i])); }
 			self().each(m); at += m; if (at >= kStep) at = 0; d += m; c.beat += perSample * m;
@@ -85,6 +86,8 @@ protected:
 	struct Voice { typename Kit::Osc osc; Env env; int note = 60; bool live = false, held = false; long long age = 0; double pitch = 60, target = 60, glideStep = 0; int ticks = 0; Sums sum {}, was {}, slip {}; std::array<double, 4> from {}, to {}; };      // to: frequenza, due valori dello strumento, volume
 	// quello che uno strumento puo' non dire
 	void warm(typename Kit::Osc&) {} void each(int) {} void watch() {} double pitchOf(double p, const Settings&) const { return p; }
+	bool joins() const { return true; }                                    // in mono, una nota legata non fa ripartire il suono
+	double envelope(Voice& v, const Settings& s, double kA, double cD, double cR) { return v.env.tick(s, kA, cD, cR); } bool over(const Voice& v) const { return ! v.env.on && v.env.v <= 0; }      // chi ha un inviluppo suo
 	std::array<Voice, kVoices> voice; System<kVoices, kDests> mods; double sr = 48000;
 private:
 	Self& self() { return static_cast<Self&>(*this); }

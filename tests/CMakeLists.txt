@@ -32,3 +32,5 @@ cex_plugin_test(gendy_test "Cex Gendy" gendy_test.cpp ../plugins/common/ModPanel
 cex_plugin_test(pulsar_test "Cex Pulsar" pulsar_test.cpp ../plugins/common/ModPanel.cpp ../plugins/pulsar/Processor.cpp ../plugins/pulsar/Editor.cpp)
 cex_plugin_test(terrain_test "Cex Terrain" terrain_test.cpp ../plugins/common/ModPanel.cpp ../plugins/terrain/Processor.cpp ../plugins/terrain/Editor.cpp)
 cex_plugin_test(ambient_test "Cex Ambient" ambient_test.cpp ../plugins/common/ModPanel.cpp ../plugins/ambient/Processor.cpp ../plugins/ambient/Editor.cpp)
+cex_plugin_test(macrovoice_test "Cex MacroVoice" macrovoice_test.cpp ../plugins/common/ModPanel.cpp ../plugins/macrovoice/Processor.cpp ../plugins/macrovoice/Editor.cpp)
+target_link_libraries(macrovoice_test PRIVATE cex_macrovoice)

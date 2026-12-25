@@ -226,9 +226,9 @@ void Panel::plate(G& g, const S& name, const S& sub, bool common) { background(g
 void Panel::dial(const char* id, float x, int y, float radius, float window) { int d = -1; for (size_t i = 0; i < dests.size(); ++i) if (S(id) == dests[i].param) d = (int) i; auto* k = dials.add(new Dial(param(id), id, radius, window, 10.5f, d)); if (d >= 0) k->scale = dests[(size_t) d].scale; content.addAndMakeVisible(k); k->place(juce::roundToInt(x), y); }
 void Panel::row(const char* id, std::initializer_list<const char*> names, float x, float y, float step, float w, float h, float px) { int v = 0; for (const char* s : names) { put(*keys.add(new Key(param(id), (float) v, false, s, px)), x + step * (float) v, y, w, h); ++v; } }
 juce::Component& Panel::push(const S& l, float x, float y, float w, float h, std::function<void()> f, std::function<bool()> lit, float px) { auto* p = pushes.add(new Push(l, std::move(f), std::move(lit), {}, px)); put(*p, x, y, w, h); return *p; }
-void Panel::assemble(juce::Component& p, juce::Component& s, bool common)
+void Panel::assemble(juce::Component& p, juce::Component& s, bool common, juce::Point<float> at)
 {
-	screen = &s; put(p, 0, 0, W, H); put(s, 48, 66, 564, 318); editor = std::make_unique<ModEditor>(*this); put(*editor, 48, 66, 564, 318); matrix = std::make_unique<Matrix>(*this); put(*matrix, 612, 66, 540, 318); snaps = std::make_unique<cex::panel::Snaps>(proc.snapshots, 30.5f, 28.0f); if (common) put(*snaps, 607, 430, 244, 28); else put(*snaps, 920, 20, 244, 28); strip = std::make_unique<Strip>(*this);
+	screen = &s; put(p, 0, 0, W, H); put(s, 48, 66, 564, 318); editor = std::make_unique<ModEditor>(*this); put(*editor, 48, 66, 564, 318); matrix = std::make_unique<Matrix>(*this); put(*matrix, 612, 66, 540, 318); snaps = std::make_unique<cex::panel::Snaps>(proc.snapshots, 30.5f, 28.0f); if (common) at = { 607, 430 }; put(*snaps, at.x, at.y, 244, 28); strip = std::make_unique<Strip>(*this);
 	int i = 0; if (common) { dial("attack", 486, 494); dial("decay", 553, 494); dial("sustain", 486, 600); dial("release", 553, 600); for (const char* q : { "transp", "fine", "glide", "bend" }) dial(q, 631 + 64.5f * (float) i++, 494); row("voices", { "1", "2", "4", "8" }, 460, 430, 30, 28, 24, 12.5f); }
 	i = 0; for (const char* q : { "Env", "LFO", "Mod A", "Mod B" }) { const int t = i++; put(*pushes.add(new Push(q, [this, t] { tab = t; }, [this, t] { return tab == t; }, tint(t == 0 ? 0 : t == 1 ? 1 : t == 2 ? 2 : 6))), 876 + 71 * (float) t, 430, 68, 28); }
 	auto chip = [&](int src, const S& l, float x, float w) { auto* c = new Chip(*this, src, l); fixed.add(c); put(*c, x, 540, w, 18); }; chip(cexmod::kVel, "Vel", 876, 44); chip(cexmod::kWheel, "Wheel", 924, 50);
@@ -264,7 +264,7 @@ void Panel::timerCallback()
 {
 	rebuild(); syncValue(); const auto s = proc.modSettings(); const auto v = proc.watch(); const bool ed = edit && tab > 1; screen->setVisible(! ed); editor->setVisible(ed); if (ed) editor->advance(s, v); advance(! ed); matrix->advance(s, v); snaps->repaint(); for (auto* p : pushes) p->refresh(); if (editKey) editKey->refresh(); if (tab < 2) strip->repaint();
 	for (auto* d : dials) {
-		d->setVisible(onPage(d->id)); d->set(label(d->id), {}, acts(d->id)); if (d->dest < 0) continue;
+		d->setVisible(onPage(d->id)); d->set(label(d->id), shown(d->id), acts(d->id)); if (d->dest < 0) continue;
 		std::vector<Dial::Ring> r; for (const auto& l : s.link) if (l.src >= 0 && l.dst == d->dest) { const auto w = reach(l, s); r.push_back({ w.getStart(), w.getEnd(), tint(l.src) }); } const double live = v.sum[(size_t) d->dest]; const bool same = r.size() == d->rings.size() && std::equal(r.begin(), r.end(), d->rings.begin(), [](const auto& a, const auto& b) { return a.lo == b.lo && a.hi == b.hi && a.colour == b.colour; });
 		if (! same || (! r.empty() && (std::abs(live - d->live) > .002 || d->moving != v.sounding))) { d->rings = r; d->live = live; d->moving = v.sounding; d->repaint(); }
 	}
