@@ -35,3 +35,5 @@ cex_plugin_test(ambient_test "Cex Ambient" ambient_test.cpp ../plugins/common/Mo
 cex_plugin_test(macrovoice_test "Cex MacroVoice" macrovoice_test.cpp ../plugins/common/ModPanel.cpp ../plugins/macrovoice/Processor.cpp ../plugins/macrovoice/Editor.cpp)
 target_link_libraries(macrovoice_test PRIVATE cex_macrovoice)
 cex_plugin_test(strings_test "Cex Strings" strings_test.cpp ../plugins/common/ModPanel.cpp ../plugins/strings/Processor.cpp ../plugins/strings/Editor.cpp)
+cex_plugin_test(shapeosc_test "Cex ShapeOsc" shapeosc_test.cpp ../plugins/common/ModPanel.cpp ../plugins/shapeosc/Processor.cpp ../plugins/shapeosc/Editor.cpp)
+target_link_libraries(shapeosc_test PRIVATE cex_shapeosc)
