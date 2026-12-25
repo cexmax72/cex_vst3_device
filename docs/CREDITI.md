@@ -28,6 +28,8 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/shapeosc` | codice nostro (`cex_instr_ShapeOsc`) intorno a `libs/braids` | AGPLv3, come il progetto |
 | `libs/elements` | `elements` e `stmlib`, stesso repository, Copyright 2012-2015 Emilie Gillet; versione a 64 bit per Max di [Volker Böhm](https://vboehm.net), Copyright 2019 | MIT, testo sotto; modifiche del 2026 elencate in `libs/elements/README.md` |
 | `dsp/modalvoice` | codice nostro (`cex_instr_ModalVoice`) intorno a `libs/elements` | AGPLv3, come il progetto |
+| `libs/tides2`, accordi di `dsp/tideosc/Synth.h` | `tides2` e `stmlib`, stesso repository, Copyright 2017 Emilie Gillet; versione a 64 bit per Max di [Volker Böhm](https://vboehm.net), Copyright 2020; quattro copie sfasate da `cex.tide4~`, nostro | MIT, testo sotto; vedi `libs/tides2/README.md` |
+| `dsp/tideosc` | codice nostro (`cex_instr_TideOsc`) intorno a `libs/tides2` | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
@@ -43,7 +45,7 @@ Questo non è un prodotto Mutable Instruments.
 
 ## MIT
 
-Copyright 2012-2021 Emilie Gillet. Copyright 2019 Volker Böhm (`Plate.h`, `Resonator.h`, `Xmod.h`, `Voices.h`, `Grains.h`, `libs/plaits`, `libs/braids`, `libs/elements`).
+Copyright 2012-2021 Emilie Gillet. Copyright 2019-2020 Volker Böhm (`Plate.h`, `Resonator.h`, `Xmod.h`, `Voices.h`, `Grains.h`, `libs/plaits`, `libs/braids`, `libs/elements`, `libs/tides2`).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

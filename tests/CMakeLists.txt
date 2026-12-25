@@ -39,3 +39,5 @@ cex_plugin_test(shapeosc_test "Cex ShapeOsc" shapeosc_test.cpp ../plugins/common
 target_link_libraries(shapeosc_test PRIVATE cex_shapeosc)
 cex_plugin_test(modalvoice_test "Cex ModalVoice" modalvoice_test.cpp ../plugins/common/ModPanel.cpp ../plugins/modalvoice/Processor.cpp ../plugins/modalvoice/Editor.cpp)
 target_link_libraries(modalvoice_test PRIVATE cex_modalvoice)
+cex_plugin_test(tideosc_test "Cex TideOsc" tideosc_test.cpp ../plugins/common/ModPanel.cpp ../plugins/tideosc/Processor.cpp ../plugins/tideosc/Editor.cpp)
+target_link_libraries(tideosc_test PRIVATE cex_tideosc)

@@ -118,3 +118,17 @@ cex_plugin(CexModalVoice "Cex ModalVoice" CxMo TRUE
     SOURCES modalvoice/Processor.cpp modalvoice/Editor.cpp
     CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
 target_link_libraries(CexModalVoice PRIVATE cex_modalvoice)
+# l'onda di Cex TideOsc, in una libreria a parte
+add_library(cex_tideosc STATIC ../dsp/tideosc/Model.cpp ../libs/tides2/tides2/poly_slope_generator.cc ../libs/tides2/tides2/resources.cc)
+target_include_directories(cex_tideosc PRIVATE ../libs/tides2)
+target_compile_definitions(cex_tideosc PRIVATE TEST _USE_MATH_DEFINES)
+set_target_properties(cex_tideosc PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(cex_tideosc PRIVATE /W0)
+else()
+    target_compile_options(cex_tideosc PRIVATE -w)
+endif()
+cex_plugin(CexTideOsc "Cex TideOsc" CxTi TRUE
+    SOURCES tideosc/Processor.cpp tideosc/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
+target_link_libraries(CexTideOsc PRIVATE cex_tideosc)
