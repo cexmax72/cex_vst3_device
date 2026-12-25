@@ -17,6 +17,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/spectral/Reel.h` | codice nostro (`scrub.genexpr` di `cex_audio_Spectral`); l'idea è lo `scrubber~` di Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 8 | AGPLv3, come il progetto |
 | `dsp/tableosc` | codice nostro (`cex_instr_TableOsc`); idee da Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 9, e da Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 5 | AGPLv3, come il progetto |
 | `dsp/additive` | codice nostro (`cex_instr_Additive`); la ricerca della nota nei WAV segue l'autocorrelazione normalizzata di McLeod e Wyvill, *A Smarter Way to Find Pitch* (2005) | AGPLv3, come il progetto |
+| `dsp/gendy` | codice nostro (`cex_instr_Gendy`); idee da Iannis Xenakis, *Formalized Music*, cap. XIII-XIV, da Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 13, e, per il dente di sega, da Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 10 | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |

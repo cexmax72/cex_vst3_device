@@ -155,7 +155,7 @@ const num = v => (/[.eE]/.test(v) ? (v.endsWith('.') ? v + '0' : v.startsWith('.
 const enumOf = (v, d) => { v = v || d; return v[0].toUpperCase() + v.slice(1); };
 const LIB = new Set('floor ceil abs min max clamp wrap fold pow exp exp2 log log2 log10 sqrt sin cos tan tanh sinh cosh atan atan2 asin acos sign round trunc fract dbtoa atodb mtof ftom noise fixdenorm fixnan mix scale mod step smoothstep delta'.split(' '));
 const cmp = new Set(['==', '!=', '<', '>', '<=', '>=', '&&', '||']);
-let nIn = 0, nOut = 0;
+let nIn = 0, nOut = 0, nDc = 0;       // nDc: ogni dcblock ha la sua memoria
 function B(e) {          // condizione
 	if (e.t === 'bin' && (e.op === '&&' || e.op === '||')) return `(${B(e.a)} ${e.op} ${B(e.b)})`;
 	if (e.t === 'bin' && cmp.has(e.op)) return `(${X(e.a)} ${e.op} ${X(e.b)})`;
@@ -185,6 +185,7 @@ function X(e) {          // valore
 			if (e.f === 'dim') return `${ID(a[0].v)}.dim()`;
 			if (e.f === 'channels') return `${ID(a[0].v)}.channels()`;
 			if (e.f === 'noise') return 'rng.noise()';
+			if (e.f === 'dcblock') return `dc[${nDc++}].tick(${X(a[0])})`;
 			if (funcs[e.f]) return `f_${e.f}(${a.map(X).join(', ')})`;
 			if (LIB.has(e.f)) return `gen::${e.f}(${a.map(X).join(', ')})`;
 			throw new Error('funzione sconosciuta: ' + e.f);
@@ -237,6 +238,7 @@ decl.History.forEach(d => { o += `\tdouble m_${d.n} = ${val(d.a[0])};\n`; });
 decl.Data.forEach(d => { o += `\tgen::Data<${parseInt(d.a[0].v)}, ${d.a[1] ? parseInt(d.a[1].v) : 1}> m_${d.n};\n`; });
 decl.Delay.forEach(d => { o += `\tgen::Delay<${parseInt(d.a[0].v)}> m_${d.n};\n`; });
 decl.Buffer.forEach(d => { o += `\tgen::Buffer m_${d.n};\n`; });
+if (nDc) o = o.replace('\t\tsr = sampleRate;\n', x => x + '\t\tfor (auto& x : dc) x = {};\n') + `\tstd::array<gen::DcBlock, ${nDc}> dc;\n`;
 o += '};\n';
 fs.writeFileSync(outFile, o);
 console.log(`${cls}: ${P.length} parametri, ${decl.History.length} History, ${nIn} ingressi, ${nOut} uscite, ${o.split('\n').length} righe`);

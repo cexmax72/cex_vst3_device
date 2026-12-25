@@ -14,7 +14,7 @@ enum class Bound { Ignore, Wrap, Clamp };
 inline double floor(double x) noexcept { return std::floor(x); }
 inline double ceil(double x) noexcept { return std::ceil(x); }
 inline double trunc(double x) noexcept { return std::trunc(x); }
-inline double fract(double x) noexcept { return x - std::floor(x); }
+inline double fract(double x) noexcept { return x - std::trunc(x); }      // come in gen~: di un numero negativo resta negativo
 inline double abs(double x) noexcept { return std::fabs(x); }
 inline double min(double a, double b) noexcept { return a < b ? a : b; }
 inline double max(double a, double b) noexcept { return a > b ? a : b; }
@@ -22,6 +22,12 @@ inline double clamp(double x, double lo, double hi) noexcept { return x < lo ? l
 inline double sign(double x) noexcept { return x > 0.0 ? 1.0 : (x < 0.0 ? -1.0 : 0.0); }
 inline double div(double a, double b) noexcept { return b == 0.0 ? 0.0 : a / b; }
 inline double mod(double a, double b) noexcept { return b == 0.0 ? 0.0 : std::fmod(a, b); }
+inline double fold(double x, double lo, double hi) noexcept      // va e viene fra i due limiti
+{
+	const double r = hi - lo; if (! (r > 0)) return lo;
+	double u = std::fmod(x - lo, 2 * r); if (u < 0) u += 2 * r;
+	return lo + (u > r ? 2 * r - u : u);
+}
 inline double wrap(double x, double lo, double hi) noexcept
 {
 	const double r = hi - lo;
@@ -58,6 +64,9 @@ inline double spline(double f, double a, double b, double c, double d) noexcept
 	const double k0 = 0.5 * (d - a) + 1.5 * (b - c), k1 = a - 2.5 * b + 2.0 * c - 0.5 * d, k2 = 0.5 * (c - a);
 	return ((k0 * f + k1) * f + k2) * f + b;
 }
+
+// toglie la componente continua
+struct DcBlock { double x1 = 0, y1 = 0; double tick(double x) noexcept { y1 = fixdenorm(x - x1 + y1 * 0.9997); x1 = x; return y1; } };
 
 class Noise
 {

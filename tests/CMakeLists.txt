@@ -28,3 +28,4 @@ cex_plugin_test(granular_test "Cex Granular" granular_test.cpp ../plugins/granul
 cex_plugin_test(spectral_test "Cex Spectral" spectral_test.cpp ../plugins/spectral/Processor.cpp ../plugins/spectral/Editor.cpp)
 cex_plugin_test(tableosc_test "Cex TableOsc" tableosc_test.cpp ../plugins/common/ModPanel.cpp ../plugins/tableosc/Processor.cpp ../plugins/tableosc/Editor.cpp)
 cex_plugin_test(additive_test "Cex Additive" additive_test.cpp ../plugins/common/ModPanel.cpp ../plugins/additive/Processor.cpp ../plugins/additive/Editor.cpp)
+cex_plugin_test(gendy_test "Cex Gendy" gendy_test.cpp ../plugins/common/ModPanel.cpp ../plugins/gendy/Processor.cpp ../plugins/gendy/Editor.cpp)

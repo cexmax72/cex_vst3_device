@@ -58,3 +58,6 @@ cex_plugin(CexTableOsc "Cex TableOsc" CxTo TRUE
 cex_plugin(CexAdditive "Cex Additive" CxAd TRUE
     SOURCES additive/Processor.cpp additive/Editor.cpp
     CLAP_FEATURES instrument synthesizer additive stereo VST3_CATEGORIES Instrument Synth)
+cex_plugin(CexGendy "Cex Gendy" CxGe TRUE
+    SOURCES gendy/Processor.cpp gendy/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
