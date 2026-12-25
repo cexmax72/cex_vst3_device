@@ -2,7 +2,7 @@
 
 Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https://github.com/cexmax72/cex_m4l_device), per usarli in Bitwig Studio e in Ableton Live senza Max.
 
-**Stato (24/12/2026):** 10 plug-in costruiti su 28. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
+**Stato (25/12/2026):** 11 plug-in costruiti su 28. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
 
 | Plug-in | Tipo | Stato |
 |---|---|---|
@@ -16,6 +16,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 | [Cex Granular](docs/Granular.md) | effetto | costruito, da provare in Live e Bitwig |
 | [Cex Spectral](docs/Spectral.md) | effetto | costruito, da provare in Live e Bitwig |
 | [Cex TableOsc](docs/TableOsc.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
+| [Cex Additive](docs/Additive.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 
 ![Cex GrainDelay](docs/img/GrainDelay_grain.png)
 ![Cex Dynamics](docs/img/Dynamics_env.png)
@@ -27,6 +28,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 ![Cex Granular](docs/img/Granular_dense.png)
 ![Cex Spectral](docs/img/Spectral_scrub.png)
 ![Cex TableOsc](docs/img/TableOsc_table.png)
+![Cex Additive](docs/img/Additive_spectrum.png)
 
 - [Roadmap](docs/ROADMAP.md): fasi, funzioni disponibili nei due formati, licenze
 - [Crediti e licenze](docs/CREDITI.md)
@@ -38,7 +40,7 @@ Servono CMake, Ninja e Visual Studio Build Tools 2022, dopo `git submodule updat
 
 ```
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP CexReverb_VST3 CexReverb_CLAP CexModalFx_VST3 CexModalFx_CLAP CexCrossMod_VST3 CexCrossMod_CLAP CexResonator_VST3 CexResonator_CLAP CexGranular_VST3 CexGranular_CLAP CexSpectral_VST3 CexSpectral_CLAP CexTableOsc_VST3 CexTableOsc_CLAP
+cmake --build build --target CexGrainDelay_VST3 CexGrainDelay_CLAP CexDynamics_VST3 CexDynamics_CLAP CexFilter_VST3 CexFilter_CLAP CexReverb_VST3 CexReverb_CLAP CexModalFx_VST3 CexModalFx_CLAP CexCrossMod_VST3 CexCrossMod_CLAP CexResonator_VST3 CexResonator_CLAP CexGranular_VST3 CexGranular_CLAP CexSpectral_VST3 CexSpectral_CLAP CexTableOsc_VST3 CexTableOsc_CLAP CexAdditive_VST3 CexAdditive_CLAP
 ```
 
 ## Licenza

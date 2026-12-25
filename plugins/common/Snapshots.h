@@ -2,6 +2,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
+#include <functional>
 
 namespace cex {
 class Snapshots
@@ -11,6 +12,8 @@ public:
 	// skip = parametri che non entrano negli snapshot (tasti a impulso, Freeze)
 	Snapshots(juce::AudioProcessorValueTreeState& s, juce::StringArray skipIds) : apvts(s), skip(std::move(skipIds)) {}
 
+	// quello che un plug-in aggiunge ai parametri: scrive e rilegge proprieta' sue
+	std::function<void(juce::ValueTree&)> also; std::function<void(const juce::ValueTree&)> back;
 	bool isFull(int i) const { return slot[(size_t) i].isValid(); }
 	int current() const { return cur; }
 	void store(int i)
@@ -19,6 +22,7 @@ public:
 		for (auto* p : apvts.processor.getParameters())
 			if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p); r != nullptr && ! skip.contains(r->getParameterID()))
 				t.setProperty(r->getParameterID(), r->convertFrom0to1(r->getValue()), nullptr);
+		if (also) also(t);
 		slot[(size_t) i] = t; cur = i;
 	}
 	void recall(int i)
@@ -33,6 +37,7 @@ public:
 				r->beginChangeGesture(); r->setValueNotifyingHost(v); r->endChangeGesture();
 			}
 		}
+		if (back) back(t);
 		cur = i;
 	}
 	void clear(int i) { slot[(size_t) i] = {}; if (cur == i) cur = -1; }

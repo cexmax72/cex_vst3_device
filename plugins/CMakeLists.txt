@@ -10,6 +10,9 @@ function(cex_plugin TARGET NAME CODE SYNTH)
         BUNDLE_ID "it.cex.${TARGET}" PRODUCT_NAME "${NAME}" FORMATS VST3 VERSION 1.0.0
         VST3_CATEGORIES ${A_VST3_CATEGORIES} IS_SYNTH ${SYNTH} NEEDS_MIDI_INPUT ${MIDI_IN} NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
         COPY_PLUGIN_AFTER_BUILD FALSE)
+    if(SYNTH)             # il pannello delle modulazioni
+        list(APPEND A_SOURCES common/ModPanel.cpp)
+    endif()
     target_sources(${TARGET} PRIVATE ${A_SOURCES})
     target_compile_definitions(${TARGET} PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=$<BOOL:${SYNTH}>)
@@ -52,3 +55,6 @@ cex_plugin(CexSpectral "Cex Spectral" CxSp FALSE
 cex_plugin(CexTableOsc "Cex TableOsc" CxTo TRUE
     SOURCES tableosc/Processor.cpp tableosc/Editor.cpp
     CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
+cex_plugin(CexAdditive "Cex Additive" CxAd TRUE
+    SOURCES additive/Processor.cpp additive/Editor.cpp
+    CLAP_FEATURES instrument synthesizer additive stereo VST3_CATEGORIES Instrument Synth)

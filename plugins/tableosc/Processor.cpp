@@ -21,10 +21,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TableOscProcessor::layout()
 }
 
 TableOscProcessor::TableOscProcessor()
-	: AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), Thread("TableOsc tables"), apvts(*this, nullptr, "TableOsc", layout()), snapshots(apvts, {}), tables((size_t) cextab::kTotal), mods(apvts)
+	: Instrument("TableOsc", layout()), Thread("TableOsc tables"), tables((size_t) cextab::kTotal)
 {
 	for (size_t i = 0; i < std::size(kIds); ++i) src[i] = apvts.getRawParameterValue(kIds[i]);
-	for (int m = 0; m < cexmod::kMods; ++m) keys[(size_t) m] = firstKeys(m);
 	shown = std::make_shared<cextab::View>(); startThread(Priority::low);
 }
 TableOscProcessor::~TableOscProcessor() { stopThread(3000); }
@@ -58,59 +57,34 @@ bool TableOscProcessor::load(const juce::File& f)
 	juce::AudioFormatManager m; m.registerBasicFormats(); const std::unique_ptr<juce::AudioFormatReader> r(m.createReaderFor(f)); if (r == nullptr || r->lengthInSamples < 2) return false;
 	const int n = (int) juce::jmin(r->lengthInSamples, (juce::int64) (cextab::N * 4096)); juce::AudioBuffer<float> b(1, n); if (! r->read(&b, 0, n, 0, true, false)) return false; std::vector<float> x(b.getReadPointer(0), b.getReadPointer(0) + n); for (auto& v : x) if (! std::isfinite(v)) v = 0;
 	auto g = cextab::framesOf(x); if (g.empty()) return false; { const juce::ScopedLock l(userLock); user = std::move(g); userName = f.getFileNameWithoutExtension(); ++userTurn; }
-	auto* p = apvts.getParameter("bank"); p->beginChangeGesture(); p->setValueNotifyingHost(1); p->endChangeGesture(); updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); return true;
+	auto* p = apvts.getParameter("bank"); p->beginChangeGesture(); p->setValueNotifyingHost(1); p->endChangeGesture(); changed(); return true;
 }
 
 // ---------------------------------------------------------------- audio
 void TableOscProcessor::prepareToPlay(double r, int)
 {
 	const juce::ScopedLock l(buildLock); if (stale()) { const int p = pending.exchange(-1); build(p >= 0 ? p : 1 - latest); }
-	if (const int p = pending.exchange(-1); p >= 0) synth->choose(p, pendingFrames.load()); synth->prepare(r, tables.data()); spare = true; keysNew = true; beat = 0; for (auto& m : meter) m = 0.0f;
-}
-void TableOscProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiBuffer& midi)
-{
-	juce::ScopedNoDenormals nd; const int n = buf.getNumSamples(); lastBlock = juce::Time::getMillisecondCounter(); if (n == 0 || buf.getNumChannels() < 2) { midi.clear(); return; }
-	if (pending.load() >= 0) spare = false;
-	if (const int p = pending.exchange(-1, std::memory_order_acquire); p >= 0) { synth->choose(p, pendingFrames.load()); }
-	if (keysNew.load(std::memory_order_acquire)) if (const juce::SpinLock::ScopedTryLockType l(keyLock); l.isLocked()) { synth->keys() = keys; keysNew = false; }
-	now = settings(); cexmod::Clock c; const double sr = getSampleRate(); c.beat = beat;
-	if (auto* h = getPlayHead()) if (const auto i = h->getPosition()) {
-		c.bps = juce::jlimit(5.0, 999.0, i->getBpm().orFallback(120.0)) / 60; if (const auto t = i->getTimeSignature()) c.perBar = juce::jmax(.25, 4.0 * t->numerator / juce::jmax(1, t->denominator)); if (i->getIsPlaying()) if (const auto q = i->getPpqPosition()) { c.beat = *q; if (const auto b = i->getPpqPositionOfLastBarStart()) c.bar = *b; else c.bar = std::floor(*q / c.perBar) * c.perBar; } else c.bar = std::floor(c.beat / c.perBar) * c.perBar; else c.bar = std::floor(c.beat / c.perBar) * c.perBar;
-	} else c.bar = std::floor(c.beat / c.perBar) * c.perBar;
-	auto* l = buf.getWritePointer(0); auto* r = buf.getWritePointer(1); int at = 0; const auto until = [&](int to) { if (to <= at) return; synth->process(l + at, r + at, to - at, now, c); c.beat += c.bps / sr * (to - at); if (c.beat >= c.bar + c.perBar) c.bar += c.perBar; at = to; };
-	for (const auto m : midi) {
-		until(juce::jlimit(0, n, m.samplePosition)); const auto e = m.getMessage();
-		if (e.isNoteOn()) synth->note(e.getNoteNumber(), e.getFloatVelocity(), now, c); else if (e.isNoteOff()) synth->note(e.getNoteNumber(), 0, now, c); else if (e.isPitchWheel()) synth->setBend(juce::jlimit(-1.0, 1.0, (e.getPitchWheelValue() - 8192) / 8191.0)); else if (e.isControllerOfType(1)) synth->setWheel(e.getControllerValue() / 127.0); else if (e.isSustainPedalOn()) synth->pedal(true); else if (e.isSustainPedalOff()) synth->pedal(false); else if (e.isAllNotesOff()) synth->allOff(false); else if (e.isAllSoundOff()) synth->allOff(true);
-	}
-	until(n); midi.clear(); beat = c.beat; for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear(ch, 0, n); if (synth->settled()) spare.store(true, std::memory_order_release);
-	const float pk[] { (float) synth->peakL, (float) synth->peakR }; synth->peakL = synth->peakR = 0; const float fall = std::exp(-(float) n / (float) (.3 * sr)); for (size_t i = 0; i < 2; ++i) meter[i].store(juce::jmax(pk[i], meter[i].load() * fall));
-	if (const juce::SpinLock::ScopedTryLockType v(viewLock); v.isLocked()) shared = synth->view;
+	if (const int p = pending.exchange(-1); p >= 0) synth->choose(p, pendingFrames.load()); synth->prepare(r, tables.data()); spare = true; restart();
 }
 
-// ---------------------------------------------------------------- stato: parametri, snapshot, punti di Keyframe, fotogrammi dell'utente
-void TableOscProcessor::getStateInformation(juce::MemoryBlock& d)
+// ---------------------------------------------------------------- nello stato anche i fotogrammi dell'utente
+void TableOscProcessor::saveMore(juce::ValueTree& t)
 {
-	juce::ValueTree t("CEXSTATE"); t.setProperty("version", 1, nullptr); t.setProperty("width", editorWidth, nullptr); t.appendChild(apvts.copyState(), nullptr); t.appendChild(snapshots.toTree(), nullptr); t.appendChild(toTree(keyframes()), nullptr);
 	std::vector<float> u; S name; { const juce::ScopedLock l(userLock); u = user; name = userName; }
 	if (! u.empty()) {
 		float pk = 0; for (const float v : u) pk = juce::jmax(pk, std::abs(v)); if (pk > 1) for (auto& v : u) v /= pk;      // il livello non conta: ogni fotogramma e' portato allo stesso picco
 		juce::MemoryBlock m; { std::unique_ptr<juce::OutputStream> out = std::make_unique<juce::MemoryOutputStream>(m, false); juce::FlacAudioFormat f; if (const auto w = f.createWriterFor(out, juce::AudioFormatWriterOptions().withSampleRate(48000).withNumChannels(1).withBitsPerSample(24))) { const float* c[] { u.data() }; w->writeFromFloatArrays(c, 1, (int) u.size()); } }
 		juce::ValueTree c("WAV"); c.setProperty("name", name, nullptr); c.setProperty("flac", m.toBase64Encoding(), nullptr); t.appendChild(c, nullptr);
 	}
-	if (const auto x = t.createXml()) copyXmlToBinary(*x, d);
 }
-void TableOscProcessor::setStateInformation(const void* data, int bytes)
+void TableOscProcessor::loadMore(const juce::ValueTree& t)
 {
-	const auto x = getXmlFromBinary(data, bytes); if (x == nullptr) return; const auto t = juce::ValueTree::fromXml(*x); if (! t.hasType("CEXSTATE")) return;
 	std::vector<float> u; S name; juce::MemoryBlock m;
 	if (const auto c = t.getChildWithName("WAV"); c.isValid() && m.fromBase64Encoding(c.getProperty("flac").toString())) {
 		juce::FlacAudioFormat f; const std::unique_ptr<juce::AudioFormatReader> r(f.createReaderFor(new juce::MemoryInputStream(m, false), true)); name = c.getProperty("name").toString();
 		if (r != nullptr && r->lengthInSamples >= cextab::N) { const int n = (int) juce::jmin(r->lengthInSamples, (juce::int64) cextab::kFrameRow) / cextab::N * cextab::N; juce::AudioBuffer<float> b(1, n); if (r->read(&b, 0, n, 0, true, false)) u.assign(b.getReadPointer(0), b.getReadPointer(0) + n); }
 	}
-	if (const auto p = t.getChildWithName(apvts.state.getType()); p.isValid()) apvts.replaceState(p.createCopy());
 	{ const juce::ScopedLock l(userLock); user = std::move(u); userName = name; ++userTurn; }
-	auto k = keyframes(); fromTree(t.getChildWithName("KEYFRAMES"), k); { const juce::SpinLock::ScopedLockType l(keyLock); keys = k; } keysNew = true;
-	snapshots.fromTree(t.getChildWithName("SNAPSHOTS")); editorWidth = juce::jlimit(720, 2400, (int) t.getProperty("width", 1200));
 }
 
 juce::AudioProcessorEditor* TableOscProcessor::createEditor() { return new TableOscEditor(*this); }

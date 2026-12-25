@@ -16,6 +16,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/spectral/SpectralEngine.h` | usa il vocoder di fase di `dsp/granular/Grains.h`; lo schema è quello di `vb.mi.pvoc~` di Volker Böhm, Copyright 2019 | MIT, testo sotto |
 | `dsp/spectral/Reel.h` | codice nostro (`scrub.genexpr` di `cex_audio_Spectral`); l'idea è lo `scrubber~` di Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 8 | AGPLv3, come il progetto |
 | `dsp/tableosc` | codice nostro (`cex_instr_TableOsc`); idee da Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 9, e da Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 5 | AGPLv3, come il progetto |
+| `dsp/additive` | codice nostro (`cex_instr_Additive`); la ricerca della nota nei WAV segue l'autocorrelazione normalizzata di McLeod e Wyvill, *A Smarter Way to Find Pitch* (2005) | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |

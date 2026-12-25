@@ -1,0 +1,152 @@
+// cex_instr_Additive - gen~ engine: additive oscillator with 32 drawn harmonics (one voice).
+// Ideas from E. Lyon, "Designing Audio Objects for Max/MSP and Pd", ch. 5 (oscil~): weights given as
+// a list, normalized amplitude, no clicks when the shape changes. Here the partials are summed
+// directly (no table), each one band-limited against Nyquist, so high notes do not alias.
+// The weights live in a buffer~ written by the editor script (adedit.js):
+//   samples 0-31 = spectrum A, 32-63 = spectrum B (harmonics 1..32, values 0..1).
+//
+// v2: Damp (the high partials fade first), Width (odd and even partials to opposite sides), Drift (slow detune of
+// every partial). With the three at 0 both outputs are the sound of v1.
+//
+// in1: frequency (Hz)   in2: gate (a rising edge resets the phases)   in3: Morph mod   in4: Tilt mod
+// in5: note counter (a new value = a new note, also when the voice was still playing)
+// in6: amplitude envelope of the voice. When it is at 0 the partials are not computed (less CPU) and their levels are
+//      brought up to date every 512 samples, so the next note starts as if the voice had never stopped.
+// out1, out2: audio, left and right
+
+Buffer w("cexad");
+Data ph(32);
+Data gn(32);
+Data tg(32);
+Data inc(32);
+Param morph(0, min=0, max=1);
+Param tilt(0, min=-1, max=1);
+Param oe(0, min=-1, max=1);
+Param stretch(0, min=-1, max=1);
+Param partials(32, min=1, max=32);
+Param damp(0, min=0, max=1);
+Param width(0, min=0, max=1);
+Param drift(0, min=0, max=50);
+History lastn(0);
+History age(0);
+History slow(0);
+History seed(0);
+History ws(0);
+History lastg(0);
+History cnt(0);
+History norm(1);
+History normS(1);
+History quiet(0);     // samples since the envelope went to 0
+History slept(0);
+
+f = max(in1, 1);
+g0 = in2;
+snap = 0;
+left = max(cnt, 0);
+if (g0 > 0 && lastg <= 0) {
+	for (j = 0; j < 32; j += 1) { poke(ph, 0, j); }
+	age = 0;
+	quiet = 0;
+	if (damp > 0) { cnt = 0; snap = 1; }      // the partials faded in the last note start at full level
+}
+if (in5 != lastn) { age = 0; quiet = 0; }
+lastn = in5;
+lastg = g0;
+if (seed == 0) seed = 0.01 + abs(noise());   // every voice drifts in its own way
+
+// at rest: the envelope has been at 0 for 64 samples (the output of the voice is silent anyway)
+if (in6 > 0.000001) quiet = 0;
+quiet = min(quiet + 1, 100000);
+rest = quiet > 64;
+if (slept > 0 && rest < 1) {                 // awake: new targets now (and Drift at the right time)
+	slow = slow - left / samplerate;
+	cnt = 0;
+}
+slept = rest;
+every = 32 + 480 * rest;
+
+// targets, every 32 samples (512 at rest): A/B morph, tilt, odd/even, partial count, band limit, normalization
+if (cnt <= 0) {
+	m = clamp(morph + in3, 0, 1);
+	tl = clamp(tilt + in4, -1, 1);
+	ex = 1 + 0.12 * stretch;
+	lim = 0.45 * samplerate;
+	fade = 0.05 * samplerate;
+	s2 = 0;
+	s1 = 0;
+	// Damp: time to fall by 60 dB of harmonic 2, from 12 s to 0.36 s; shorter for the others and for high notes
+	dr = 0;
+	if (damp > 0) dr = min(damp * 20, 1) * 6.9 / (12 * pow(0.03, damp)) * pow(f / 261.6, 0.35);
+	slow = slow + every / samplerate;
+	age = age + every / samplerate;
+	for (k = 0; k < 32; k += 1) {
+		kk = k + 1;
+		a = peek(w, k, 0);
+		b = peek(w, k + 32, 0);
+		v = a + (b - a) * m;
+		v = v * pow(kk, tl * 1.5);
+		if (kk > 1) {
+			odd = kk - 2 * floor(kk / 2);
+			if (odd > 0.5) v = v * (1 - max(0, oe));
+			else v = v * (1 - max(0, 0 - oe));
+		}
+		v = v * clamp(partials - k, 0, 1);
+		fk = f * pow(kk, ex);
+		if (drift > 0) {                          // cents -> ratio, each partial with its own speed
+			r1 = kk * 0.618034;
+			r1 = r1 - floor(r1);
+			fk = fk * (1 + 0.00057762 * drift * sin(TWOPI * (slow * (0.06 + 0.3 * r1) + kk * (0.754878 + seed))));
+		}
+		v = v * clamp((lim - fk) / fade, 0, 1);
+		tk = v;
+		if (dr > 0 && k > 0) tk = v * exp(0 - dr * age * pow(k, 0.8));   // not in the loudness below
+		poke(tg, tk, k);
+		if (snap > 0) poke(gn, tk, k);
+		g1 = peek(gn, k, 0);
+		poke(gn, g1 + (tk - g1) * rest, k);      // at rest nothing sounds: the levels go straight to their targets
+		poke(inc, fk / samplerate, k);
+		s2 = s2 + v * v;
+		s1 = s1 + v;
+	}
+	// loudness: a sine and a full spectrum come out at a similar level (RMS, with a cap on the peak)
+	norm = 1 / max(max(sqrt(s2), s1 * 0.5), 0.25);
+	cnt = every;
+	if (rest > 0) { normS = norm; ws = width; }
+}
+cnt = cnt - 1;
+
+out1 = 0;
+out2 = 0;
+if (rest < 1) {
+	normS = normS + (norm - normS) * 0.002;
+
+	sum = 0;
+	alt = 0;
+	sg = 1;
+	first = 0;
+	for (k = 0; k < 32; k += 1) {
+		gk = peek(gn, k, 0);
+		gk = gk + (peek(tg, k, 0) - gk) * 0.003;   // per-partial smoothing: no clicks
+		poke(gn, gk, k);
+		p = peek(ph, k, 0);
+		// sin(TWOPI * p) as a polynomial on a quarter of a turn: error below -140 dB, half the time of sin()
+		z = abs(0.5 - abs(p - 0.25)) - 0.25;
+		zz = z * z;
+		x = gk * z * (6.283185307179586 + zz * (-41.341702240399755 + zz * (81.60524927607504 + zz * (-76.70585975306136 + zz * (42.058693944897634 + zz * (-15.094642576822984))))));
+		sum = sum + x;
+		alt = alt + x * sg;
+		sg = 0 - sg;
+		if (k < 1) first = x;
+		p = p + peek(inc, k, 0);
+		p = p - floor(p);
+		poke(ph, p, k);
+	}
+	// Width: odd partials to the left, even ones to the right, the fundamental in the middle (equal power)
+	ws = ws + (width - ws) * 0.002;
+	odd1 = (sum + alt) * 0.5 - first;
+	even1 = (sum - alt) * 0.5;
+	ga = sqrt(1 + ws) - 1;
+	gb = sqrt(max(1 - ws, 0)) - 1;
+	out1 = (sum + odd1 * ga + even1 * gb) * normS * 0.4;
+	out2 = (sum + odd1 * gb + even1 * ga) * normS * 0.4;
+}

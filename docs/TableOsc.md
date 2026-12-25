@@ -58,11 +58,13 @@ Il device corrispondente è `cex_instr_TableOsc`; i modulatori vengono dai devic
 |---|---|
 | `dsp/tableosc/tableosc.genexpr`, `TableOscEngine.h` | il motore del device, tradotto con `tools/genexpr2cpp.js` |
 | `dsp/tableosc/Tables.h` | i banchi, il WAV, Stretch e Smear |
-| `dsp/tableosc/Synth.h` | voci, inviluppo, mono legato, collegamenti ai comandi |
+| `dsp/tableosc/Synth.h` | i comandi e i collegamenti di questo strumento |
+| `dsp/mod/Voices.h` | voci, inviluppo, mono legato: comune a tutti gli instrument |
 | `dsp/mod/Modulators.h` | le modulazioni interne, comuni a tutti gli instrument |
 | `dsp/mod/Tide.h`, `Drunk.h` | i due motori riscritti in C++ |
 | `dsp/mod/*Engine.h` | Segments, Keyframer ed Euclid, tradotti con `tools/mod_engines.js` |
 | `plugins/common/ModParams.h` | i parametri delle modulazioni, comuni a tutti gli instrument |
+| `plugins/common/Instrument.h`, `ModPanel.*` | MIDI, tempo, stato, griglia ed editor: comuni a tutti gli instrument |
 | `plugins/tableosc/Processor.*`, `Editor.*` | parametri, stato e pannello |
 
 La tabella nuova si calcola fuori dal thread audio, nel banco che non sta suonando.
