@@ -13,7 +13,7 @@ namespace cexmod {
 constexpr int kStep = 16, kMods = 2, kLinks = 8, kSources = 12, kKeys = 64;
 enum Engine { kTide, kDrunk, kSegment, kKeyframe, kEuclid };
 enum Source { kEnv, kLfo, kA1, kB1 = kA1 + 4, kVel = kB1 + 4, kWheel };
-struct Clock { double beat = 0, bps = 2, bar = 0, perBar = 4; };         // la DAW, o il nostro contatore quando e' ferma
+struct Clock { double beat = 0, bps = 2, bar = 0, perBar = 4; bool playing = false; };         // la DAW, o il nostro contatore quando e' ferma
 // i punti di Keyframe: prima le posizioni, poi i quattro valori, 64 per fila
 struct Keys { int n = 0; std::array<float, kKeys * 5> v {}; };
 

@@ -1,0 +1,227 @@
+// Il motore Strings di cex_instr_Ambient. In piu': mv = modulazioni di ogni voce (semitoni, Bright, Position, Soft).
+// cex_instr_Ambient: 8 plucked strings (Karplus-Strong) or 8 modal bars, then a body with 3 resonances.
+Param on(1);
+Param tune(0);
+History ons(0);
+
+Param mdl(0);
+Param dec(6);
+Param bri(0.45);
+Param pos(0.22);
+Param sof(0.6);
+Param bam(0.5);
+Param bsz(1);
+Param spd(0.4);
+Param lev(-8);
+Param nv(8);
+Param bend(0);
+Data dl(65536);
+Data vo(8, 18);
+Data md(64, 5);
+Data mv(8, 4);
+History cn(0);
+History wp(0);
+History ser(0);
+History xs(0);
+History gn(0);
+History mi(0);
+History r1(0);
+History r2(0);
+History r3(0);
+History s1(0);
+History s2(0);
+History s3(0);
+History g1(0.01);
+History g2(0.02);
+History g3(0.03);
+History bas(0.5);
+History hl(0);
+History hr(0);
+History hxl(0);
+History hxr(0);
+// vo: 0 note 1 gate 2 level of the strike 3 order 4 loop length 5 loop gain 6 loop filter 7 filter state 8 strike counter 9 strike length
+//     10 noise filter 11 noise state 12 fade of the old sound 13 left 14 right 15 loudness (for stealing) 16 strike gain 17 noise state 2
+// md: 0 coefficient 1 coefficient 2 y1 3 y2 4 gain
+nev = in1;
+nall = 0;
+np = in2;
+nw = in3;
+ons = ons + (on - ons) * 0.0005;
+run = ons > 0.0005;
+born = -1;
+if (nev > 0.5) {
+	if (nall > 0.5) { for (j = 0; j < 8; j += 1) { poke(vo, 0, j, 1); } }
+	if (nw > 0.5) {
+		best = 0;
+		bs = 1000000000;
+		for (j = 0; j < 8; j += 1) {
+			if (j < nv) {
+				sc = peek(vo, j, 1) > 0.5 ? 10 + peek(vo, j, 3) : peek(vo, j, 15);
+				if (peek(vo, j, 0) == np) { sc = -1; }
+				if (sc < bs) { bs = sc; best = j; }
+			}
+		}
+		ser = ser + 1;
+		born = best;
+		fl = 440 * pow(2, (np - 69 + tune + bend + peek(mv, best, 0)) / 12);
+		ll = samplerate / fl;
+		if (bs >= 0) {
+			poke(vo, 1, best, 12);
+			if (mdl > 0.5) { for (j = 0; j < 8; j += 1) { poke(md, 0.3 * peek(md, best * 8 + j, 2), best * 8 + j, 2); poke(md, 0.3 * peek(md, best * 8 + j, 3), best * 8 + j, 3); } }
+		}
+		poke(vo, np, best, 0);
+		poke(vo, 1, best, 1);
+		v = nw / 127;
+		poke(vo, v * (0.35 + 0.65 * v), best, 2);
+		poke(vo, ser, best, 3);
+		poke(vo, 0, best, 8);
+		sf = clamp(sof + peek(mv, best, 3) - 0.25 * (v - 0.7), 0, 1);
+		poke(vo, max(8, mdl > 0.5 ? ll * (0.25 + 1.6 * sf * sf) : clamp(ll, 8, 8000)), best, 9);
+		fa = exp(-TWOPI * min(0.45, (300 + 14000 * (1 - sf) * (1 - sf) + 1.5 * fl) / samplerate));
+		poke(vo, fa, best, 10);
+		poke(vo, sqrt((1 + fa) / (1 - fa)), best, 16);
+		poke(vo, 1, best, 15);
+		pn = clamp(spd * ((ser - 2 * floor(ser / 2)) * 2 - 1) * (0.5 + 0.5 * abs(noise())), -1, 1);
+		poke(vo, sqrt(0.5 * (1 - pn)), best, 13);
+		poke(vo, sqrt(0.5 * (1 + pn)), best, 14);
+	} else if (np > 0.5) {
+		for (j = 0; j < 8; j += 1) { if (peek(vo, j, 0) == np) { poke(vo, 0, j, 1); } }
+	}
+}
+o1 = 0;
+o2 = 0;
+if (run) {
+	// one voice and one mode per sample: pitch, decay, colour; a new note gets all of them at once
+	cn = born >= 0 ? born : cn + 1;
+	if (cn > 7) { cn = 0; }
+	br = clamp(bri + peek(mv, cn, 1), 0, 1);
+	ds = max(0.05, dec) * (peek(vo, cn, 1) > 0.5 ? 1 : 0.6);
+	fl = min(440 * pow(2, (peek(vo, cn, 0) - 69 + tune + bend + peek(mv, cn, 0)) / 12), 0.2 * samplerate);
+	// the loop filter must not shorten the high strings: less of it as the pitch goes up
+	wf = TWOPI * fl / samplerate;
+	lb = min(0.02 + 0.72 * (1 - br) * (1 - br), 13.8 / (ds * fl * wf * wf));
+	poke(vo, lb, cn, 6);
+	poke(vo, clamp(samplerate / fl - lb / (1 - lb), 4, 8100), cn, 4);
+	poke(vo, exp(-6.908 / (ds * fl)), cn, 5);
+	poke(vo, peek(vo, cn, 15) * exp(-55 / (ds * samplerate)), cn, 15);
+	mi = mi + 1;
+	if (mi > 63) { mi = 0; }
+	kv = floor(mi / 8);
+	ma = mi - 8 * kv;
+	mb = ma + 1;
+	if (born >= 0) { kv = born; ma = 0; mb = 8; }
+	bm = clamp(bri + peek(mv, kv, 1), 0, 1);
+	pm = clamp(pos + peek(mv, kv, 2), 0.02, 0.98);
+	for (m = ma; m < mb; m += 1) {
+		rt = m < 4 ? (m < 2 ? (m < 1 ? 1 : 2.004) : (m < 3 ? 2.756 : 4.07)) : (m < 6 ? (m < 5 ? 5.404 : 6.79) : (m < 7 ? 8.933 : 11.34));
+		fm = 440 * pow(2, (peek(vo, kv, 0) - 69 + tune + bend + peek(mv, kv, 0)) / 12) * rt;
+		om = TWOPI * min(0.49, fm / samplerate);
+		dm = max(0.05, dec) * (peek(vo, kv, 1) > 0.5 ? 1 : 0.6) * pow(rt, -0.4 - 1.6 * (1 - bm));
+		ra = exp(-6.908 / (dm * samplerate));
+		poke(md, 2 * ra * cos(om), kv * 8 + m, 0);
+		poke(md, ra * ra, kv * 8 + m, 1);
+		poke(md, fm < 0.45 * samplerate ? sin(om) * abs(sin(PI * rt * pm * 0.5 + 0.15)) * pow(rt, -1.2 * (1 - bm)) : 0, kv * 8 + m, 4);
+	}
+
+	xs = xs + ((mdl > 0.5) - xs) * 0.0005;
+	wp = wp + 1;
+	if (wp > 8191) { wp = 0; }
+	for (j = 0; j < 8; j += 1) {
+		if (peek(vo, j, 15) > 0.00001) {
+			// strike: noise as long as the string, or a soft pulse for the bars
+			nx = peek(vo, j, 8);
+			nl = peek(vo, j, 9);
+			ex = 0;
+			if (nx < nl) {
+				hw = 0.5 - 0.5 * cos(TWOPI * (nx + 0.5) / nl);
+				if (mdl > 0.5) { ex = hw * 2 / nl * (1 + 0.5 * noise()); }
+				else {
+					fa = peek(vo, j, 10);
+					n1 = peek(vo, j, 11);
+					nq = noise();
+					n1 = nq + (n1 - nq) * fa;
+					poke(vo, n1, j, 11);
+					ex = n1 * peek(vo, j, 16) * min(1, 4 * hw) * 0.55;
+				}
+				ex = ex * peek(vo, j, 2);
+				poke(vo, nx + 1, j, 8);
+			}
+			y = 0;
+			if (xs < 0.9995) {
+				// loop: 4-point read, one-pole filter
+				rp = wp - peek(vo, j, 4);
+				rp = rp < 0 ? rp + 8192 : rp;
+				i1 = floor(rp);
+				f = rp - i1;
+				i0 = i1 - 1 < 0 ? i1 + 8191 : i1 - 1;
+				i2 = i1 + 1 > 8191 ? i1 - 8191 : i1 + 1;
+				i3 = i2 + 1 > 8191 ? i2 - 8191 : i2 + 1;
+				bo = j * 8192;
+				x0 = peek(dl, bo + i0, 0);
+				x1 = peek(dl, bo + i1, 0);
+				x2 = peek(dl, bo + i2, 0);
+				x3 = peek(dl, bo + i3, 0);
+				rd = x1 + f * (-x0 / 3 - x1 / 2 + x2 - x3 / 6 + f * ((x0 + x2) / 2 - x1 + f * ((x3 - x0) / 6 + (x1 - x2) / 2)));
+				lb = peek(vo, j, 6);
+				z = rd + (peek(vo, j, 7) - rd) * lb;
+				poke(vo, fixdenorm(z), j, 7);
+				fd = peek(vo, j, 12);
+				kl = 1;
+				if (fd > 0) { fd = fd - 1 / nl; poke(vo, fd, j, 12); kl = max(0, fd) * max(0, fd); }
+				z = z * peek(vo, j, 5) * kl + (mdl > 0.5 ? 0 : ex);
+				poke(dl, fixdenorm(z), bo + wp, 0);
+				pd = wp - floor(peek(vo, j, 4) * clamp(pos + peek(mv, j, 2), 0.02, 0.5));
+				pd = pd < 0 ? pd + 8192 : pd;
+				y = (z - 0.8 * peek(dl, bo + pd, 0)) * (1 - xs);
+			}
+			if (xs > 0.0005) {
+				ym = 0;
+				for (m = 0; m < 8; m += 1) {
+					k = j * 8 + m;
+					y1 = peek(md, k, 2);
+					yn = peek(md, k, 0) * y1 - peek(md, k, 1) * peek(md, k, 3) + (mdl > 0.5 ? ex : 0) * peek(md, k, 4);
+					poke(md, y1, k, 3);
+					poke(md, fixdenorm(yn), k, 2);
+					ym = ym + yn;
+				}
+				y = y + 1.2 * ym * xs;
+			}
+			o1 = o1 + y * peek(vo, j, 13);
+			o2 = o2 + y * peek(vo, j, 14);
+		}
+	}
+	// body: three band-pass resonances, the second a little to the right and the third to the left
+	bf = PI / (samplerate * clamp(bsz, 0.25, 4));
+	g1 = g1 + (tan(108 * bf) - g1) * 0.001;
+	g2 = g2 + (tan(216 * bf) - g2) * 0.001;
+	g3 = g3 + (tan(402 * bf) - g3) * 0.001;
+	bas = bas + (bam - bas) * 0.001;
+	mo = (o1 + o2) * 0.7;
+	h = (mo - (g1 + 0.14) * r1 - s1) / (1 + g1 * (g1 + 0.14));
+	p1 = g1 * h + r1;
+	r1 = fixdenorm(p1 + g1 * h);
+	s1 = fixdenorm(s1 + 2 * g1 * p1);
+	h = (mo - (g2 + 0.12) * r2 - s2) / (1 + g2 * (g2 + 0.12));
+	p2 = g2 * h + r2;
+	r2 = fixdenorm(p2 + g2 * h);
+	s2 = fixdenorm(s2 + 2 * g2 * p2);
+	h = (mo - (g3 + 0.1) * r3 - s3) / (1 + g3 * (g3 + 0.1));
+	p3 = g3 * h + r3;
+	r3 = fixdenorm(p3 + g3 * h);
+	s3 = fixdenorm(s3 + 2 * g3 * p3);
+	dr = 1 - 0.45 * bas;
+	gn = gn + (dbtoa(lev) - gn) * 0.001;
+	gg = 1.5 * gn * ons;
+	o1 = (o1 * dr + bas * (0.16 * p1 + 0.09 * p2 + 0.14 * p3)) * gg;
+	o2 = (o2 * dr + bas * (0.16 * p1 + 0.14 * p2 + 0.07 * p3)) * gg;
+	// no DC, nothing below 25 Hz
+	kh = exp(-TWOPI * 25 / samplerate);
+	hl = fixdenorm(o1 - hxl + kh * hl);
+	hxl = o1;
+	hr = fixdenorm(o2 - hxr + kh * hr);
+	hxr = o2;
+	o1 = hl;
+	o2 = hr;
+}
+out1 = o1;
+out2 = o2;

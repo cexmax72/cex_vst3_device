@@ -71,12 +71,12 @@ public:
 		now = settings(); cexmod::Clock c; const double sr = getSampleRate(); c.beat = beat;
 		if (auto* h = getPlayHead()) if (const auto i = h->getPosition()) {
 			c.bps = juce::jlimit(5.0, 999.0, i->getBpm().orFallback(120.0)) / 60; if (const auto t = i->getTimeSignature()) c.perBar = juce::jmax(.25, 4.0 * t->numerator / juce::jmax(1, t->denominator));
-			if (i->getIsPlaying()) if (const auto q = i->getPpqPosition()) { c.beat = *q; if (const auto b = i->getPpqPositionOfLastBarStart()) { c.bar = *b; barred = true; } }
+			c.playing = i->getIsPlaying(); if (c.playing) if (const auto q = i->getPpqPosition()) { c.beat = *q; if (const auto b = i->getPpqPositionOfLastBarStart()) { c.bar = *b; barred = true; } }
 		}
 		if (! barred) c.bar = std::floor(c.beat / c.perBar) * c.perBar; barred = false;
 		auto* l = buf.getWritePointer(0); auto* r = buf.getWritePointer(1); int at = 0; const auto until = [&](int to) { if (to <= at) return; synth->process(l + at, r + at, to - at, now, c); c.beat += c.bps / sr * (to - at); if (c.beat >= c.bar + c.perBar) c.bar += c.perBar; at = to; };
 		for (const auto m : midi) {
-			until(juce::jlimit(0, n, m.samplePosition)); const auto e = m.getMessage();
+			until(juce::jlimit(0, n, m.samplePosition)); const auto e = m.getMessage(); synth->setChannel(e.getChannel());
 			if (e.isNoteOn()) synth->note(e.getNoteNumber(), e.getFloatVelocity(), now, c); else if (e.isNoteOff()) synth->note(e.getNoteNumber(), 0, now, c); else if (e.isPitchWheel()) synth->setBend(juce::jlimit(-1.0, 1.0, (e.getPitchWheelValue() - 8192) / 8191.0)); else if (e.isControllerOfType(1)) synth->setWheel(e.getControllerValue() / 127.0); else if (e.isSustainPedalOn()) synth->pedal(true); else if (e.isSustainPedalOff()) synth->pedal(false); else if (e.isAllNotesOff()) synth->allOff(false); else if (e.isAllSoundOff()) synth->allOff(true);
 		}
 		until(n); midi.clear(); beat = c.beat; for (int ch = 2; ch < buf.getNumChannels(); ++ch) buf.clear(ch, 0, n); after();

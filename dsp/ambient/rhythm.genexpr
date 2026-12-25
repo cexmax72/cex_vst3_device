@@ -1,0 +1,152 @@
+// Il motore Rhythm di cex_instr_Ambient. Qui in1 e' la posizione in battiti, gia' esatta a ogni campione.
+// cex_instr_Ambient: four synthetic percussions (Low, Mid, Tick, Air), each with its euclidean rhythm.
+// in1 = beat phase 0..1 ([phasor~ 4n @lock 1]); bt = song position in beats from the host: the phase gives the precision,
+// bt only the number of the beat. Drift turns each rhythm slowly at its own speed; at 0 it comes back on the grid.
+// Notes mode (nm): 36 Low, 38 Mid, 42 Tick, 46 Air; the others by their remainder.
+// Outputs: left, right, step playing in each rhythm (-1 = stopped)
+Param on(1);
+Param tune(0);
+History ons(0);
+
+Param nm(0);
+Param stp(2);
+Param k1(5);
+Param k2(7);
+Param k3(9);
+Param k4(3);
+Param n1(16);
+Param n2(12);
+Param n3(14);
+Param n4(10);
+Param dri(0.25);
+Param dec(0.4);
+Param lev(-10);
+Param play(0);
+Param bre(0);
+Data vo(4, 8);
+Data lst(4);
+Data off(4);
+Data cur(4);
+History ini(0);
+History gn(0);
+History br(0);
+History xl(0);
+History xh(0);
+History ab(0);
+History al(0);
+// vo: 0 phase 1 envelope 2 velocity 3 pitch envelope 4 phase 2 5 envelope 2 6 smoothed envelope
+nev = in2;
+nall = 0;
+np = in3;
+nw = in4;
+ons = ons + (on - ons) * 0.0005;
+run = ons > 0.0005;
+if (ini < 0.5) { ini = 1; for (j = 0; j < 4; j += 1) { poke(lst, -1, j, 0); poke(cur, -1, j, 0); } }
+h1 = 0;
+h2 = 0;
+h3 = 0;
+h4 = 0;
+if (nev > 0.5 && nw > 0.5 && nm > 0.5) {
+	s = np == 36 ? 0 : (np == 38 ? 1 : (np == 42 ? 2 : (np == 46 ? 3 : np - 4 * floor(np / 4))));
+	v = nw / 127;
+	if (s < 0.5) { h1 = v; } else if (s < 1.5) { h2 = v; } else if (s < 2.5) { h3 = v; } else { h4 = v; }
+}
+beats = in1;
+br = br + (bre - br) * 0.00005;
+o1 = 0;
+o2 = 0;
+if (run) {
+	for (j = 0; j < 4; j += 1) {
+		k = j < 1 ? k1 : (j < 2 ? k2 : (j < 3 ? k3 : k4));
+		n = max(1, j < 1 ? n1 : (j < 2 ? n2 : (j < 3 ? n3 : n4)));
+		if (play > 0.5) {
+			fo = peek(off, j, 0);
+			if (dri > 0.001) { fo = fo + dri * dri * (j < 1 ? 0.05 : (j < 2 ? -0.13 : (j < 3 ? 0.21 : -0.09))) / samplerate * 4; }
+			else { fo = fo + clamp(floor(fo + 0.5) - fo, -1, 1) / samplerate; }
+			poke(off, fo, j, 0);
+			p = beats * stp + fo;
+			ix = floor(p + 0.0000001);
+			old = peek(lst, j, 0);
+			i = ix - n * floor(ix / n);
+			if (ix != old) {
+				poke(lst, ix, j, 0);
+				poke(cur, i, j, 0);
+				dx = ix - old;
+				ik = i * k;
+				if (nm < 0.5 && ik - n * floor(ik / n) < k && (dx > 0 || dx < -2)) {
+					v = (i < 0.5 ? 0.95 : 0.62 + 0.18 * noise()) * (1 - bre);
+					if (v > 0.05) { if (j < 1) { h1 = v; } else if (j < 2) { h2 = v; } else if (j < 3) { h3 = v; } else { h4 = v; } }
+				}
+			}
+		} else { poke(cur, -1, j, 0); poke(lst, -1000000, j, 0); }
+	}
+	for (j = 0; j < 4; j += 1) {
+		hv = j < 1 ? h1 : (j < 2 ? h2 : (j < 3 ? h3 : h4));
+		if (hv > 0) { poke(vo, 1, j, 1); poke(vo, hv * hv, j, 2); poke(vo, 1, j, 3); poke(vo, 1, j, 5); if (j < 2) { poke(vo, 0, j, 0); poke(vo, 0, j, 4); } }
+	}
+	tn = pow(2, (tune) / 12);
+	ld = pow(6, 2 * dec - 0.8);
+	nz = noise();
+	// Low: sine with a falling pitch
+	ph = peek(vo, 0, 0);
+	pe = peek(vo, 0, 3);
+	ph = ph + min(0.4, 52 * tn * (1 + 1.6 * pe * pe) / samplerate);
+	poke(vo, ph - floor(ph), 0, 0);
+	poke(vo, pe * exp(-1 / (0.045 * samplerate)), 0, 3);
+	en = peek(vo, 0, 1);
+	poke(vo, en * exp(-1 / (0.3 * ld * samplerate)), 0, 1);
+	sm = peek(vo, 0, 6);
+	sm = sm + (en * peek(vo, 0, 2) - sm) * 0.02;
+	poke(vo, fixdenorm(sm), 0, 6);
+	y = sin(TWOPI * ph) * sm * 0.95;
+	o1 = o1 + y;
+	o2 = o2 + y;
+	// Mid: two partials of a wooden bar
+	ph = peek(vo, 1, 0);
+	ph = ph + min(0.4, 196 * tn / samplerate);
+	poke(vo, ph - floor(ph), 1, 0);
+	p2 = peek(vo, 1, 4);
+	p2 = p2 + min(0.4, 196 * 3.93 * tn / samplerate);
+	poke(vo, p2 - floor(p2), 1, 4);
+	en = peek(vo, 1, 1);
+	poke(vo, en * exp(-1 / (0.14 * ld * samplerate)), 1, 1);
+	e2 = peek(vo, 1, 5);
+	poke(vo, e2 * exp(-1 / (0.03 * ld * samplerate)), 1, 5);
+	sm = peek(vo, 1, 6);
+	sm = sm + (en * peek(vo, 1, 2) - sm) * 0.05;
+	poke(vo, fixdenorm(sm), 1, 6);
+	y = sm * (0.55 * sin(TWOPI * ph) + 0.25 * e2 * sin(TWOPI * p2));
+	o1 = o1 + y * 0.9;
+	o2 = o2 + y * 0.55;
+	// Tick: a short burst of high noise
+	en = peek(vo, 2, 1);
+	poke(vo, en * exp(-1 / (0.018 * ld * samplerate)), 2, 1);
+	kt = 1 - exp(-TWOPI * min(0.3, 4200 * tn / samplerate));
+	xl = fixdenorm(xl + (nz - xl) * kt);
+	xh = fixdenorm(xh + (xl - xh) * kt * 0.6);
+	y = (xl - xh) * en * peek(vo, 2, 2) * 0.9;
+	o1 = o1 + y * 0.5;
+	o2 = o2 + y * 0.9;
+	// Air: a breath of filtered noise, with a slow attack
+	en = peek(vo, 3, 1);
+	poke(vo, en * exp(-1 / (0.35 * ld * samplerate)), 3, 1);
+	sm = peek(vo, 3, 6);
+	sm = sm + (en * peek(vo, 3, 2) - sm) * min(1, 1 / (0.06 * ld * samplerate));
+	poke(vo, fixdenorm(sm), 3, 6);
+	wa = 2 * sin(PI * min(0.15, 1500 * tn * (0.7 + 0.6 * sm) / samplerate));
+	al = fixdenorm(al + wa * ab);
+	ab = fixdenorm(ab + wa * (nz - al - 0.35 * ab));
+	y = ab * sm * 0.5;
+	o1 = o1 + y * 0.85;
+	o2 = o2 + y * 0.6;
+	gn = gn + (dbtoa(lev) - gn) * 0.001;
+	gg = gn * ons * (1 - 0.6 * br);
+	o1 = o1 * gg;
+	o2 = o2 * gg;
+}
+out1 = o1;
+out2 = o2;
+out3 = peek(cur, 0, 0);
+out4 = peek(cur, 1, 0);
+out5 = peek(cur, 2, 0);
+out6 = peek(cur, 3, 0);

@@ -47,6 +47,7 @@ public:
 	}
 	void setWheel(double w) { mods.wheel = w; }
 	void setBend(double b) { bend = b; }
+	void setChannel(int) {}                                                // solo gli strumenti con piu' parti distinguono i canali
 
 	void note(int n, double velocity, const Settings& s, const Clock& c)
 	{

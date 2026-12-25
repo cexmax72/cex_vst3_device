@@ -1,0 +1,57 @@
+// Il delay e l'uscita di cex_instr_Ambient.
+// cex_instr_Ambient: crossed stereo delay, width and level.
+// tl tr = delay times in beats, bps = beats per second (2 when Sync is off), fbk feedback, crs how much each side feeds the other
+Param tl(1.5);
+Param tr(2);
+Param bps(2);
+Param fbk(0.55);
+Param crs(0.7);
+Param dmp(0.4);
+Param mxx(0.3);
+Param wid(1);
+Param lev(0);
+Delay da(800000);
+Delay db(800000);
+History ta(36000);
+History tb(48000);
+History la(0);
+History lb(0);
+History ha(0);
+History hb(0);
+History ms(0.3);
+History gn(0);
+History ws(1);
+History fs(0.5);
+// campioni passati da quando la linea e' stata svuotata: quello che c'era prima non si sente
+History age(1000000);
+ta = ta + (clamp(tl / max(0.25, bps) * samplerate, 32, 790000) - ta) * 0.0002;
+tb = tb + (clamp(tr / max(0.25, bps) * samplerate, 32, 790000) - tb) * 0.0002;
+xa = da.read(ta, interp="cubic") * (age > ta + 4);
+xb = db.read(tb, interp="cubic") * (age > tb + 4);
+age = min(age + 1, 1000000);
+kd = exp(-TWOPI * min(0.45, 16000 * pow(0.06, dmp) / samplerate));
+la = fixdenorm(xa + (la - xa) * kd);
+lb = fixdenorm(xb + (lb - xb) * kd);
+// a little low cut at every repeat, so the feedback does not get muddy
+kh = 1 - exp(-TWOPI * 90 / samplerate);
+ha = fixdenorm(ha + (la - ha) * kh);
+hb = fixdenorm(hb + (lb - hb) * kh);
+ya = la - ha;
+yb = lb - hb;
+fs = fs + (min(0.97, fbk) - fs) * 0.001;
+da.write(in1 + fs * (ya + (yb - ya) * crs));
+db.write(in2 + fs * (yb + (ya - yb) * crs));
+ms = ms + (mxx - ms) * 0.001;
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+ws = ws + (wid - ws) * 0.001;
+dw = sqrt(1 - 0.75 * ms);
+wt = 1.1 * ms;
+x1 = in1 * dw + (la) * wt;
+x2 = in2 * dw + (lb) * wt;
+mm = 0.5 * (x1 + x2);
+ss = 0.5 * (x1 - x2) * ws;
+x1 = (mm + ss) * gn;
+x2 = (mm - ss) * gn;
+// above -2 dB it bends instead of clipping
+out1 = abs(x1) > 0.8 ? sign(x1) * (0.8 + 0.2 * tanh((abs(x1) - 0.8) * 5)) : x1;
+out2 = abs(x2) > 0.8 ? sign(x2) * (0.8 + 0.2 * tanh((abs(x2) - 0.8) * 5)) : x2;

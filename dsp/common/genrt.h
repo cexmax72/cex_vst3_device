@@ -149,8 +149,8 @@ public:
 	void write(double x) noexcept { d[(size_t) w] = fixdenorm(x); }
 	template <Interp I> double read(double t) const noexcept
 	{
-		// in gen~ la lettura "spline" di un Delay arriva un campione prima (misurato in Max): qui si fa lo stesso
-		if constexpr (I == Interp::Spline) return readAt<I, Bound::Wrap>(d.data(), N, 0, 1, (double) w - clamp(t, 2.0, (double) N - 3) + 1, 0.0);
+		// in gen~ le letture "spline" e "cubic" di un Delay arrivano un campione prima (misurato in Max): qui si fa lo stesso
+		if constexpr (I == Interp::Spline || I == Interp::Cubic) return readAt<I, Bound::Wrap>(d.data(), N, 0, 1, (double) w - clamp(t, 2.0, (double) N - 3) + 1, 0.0);
 		const double pos = (double) w - clamp(t, 0.0, (double) N - (I == Interp::None ? 1 : I == Interp::Linear ? 2 : 3));
 		return readAt<I, Bound::Wrap>(d.data(), N, 0, 1, pos, 0.0);
 	}

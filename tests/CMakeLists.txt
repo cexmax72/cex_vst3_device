@@ -31,3 +31,4 @@ cex_plugin_test(additive_test "Cex Additive" additive_test.cpp ../plugins/common
 cex_plugin_test(gendy_test "Cex Gendy" gendy_test.cpp ../plugins/common/ModPanel.cpp ../plugins/gendy/Processor.cpp ../plugins/gendy/Editor.cpp)
 cex_plugin_test(pulsar_test "Cex Pulsar" pulsar_test.cpp ../plugins/common/ModPanel.cpp ../plugins/pulsar/Processor.cpp ../plugins/pulsar/Editor.cpp)
 cex_plugin_test(terrain_test "Cex Terrain" terrain_test.cpp ../plugins/common/ModPanel.cpp ../plugins/terrain/Processor.cpp ../plugins/terrain/Editor.cpp)
+cex_plugin_test(ambient_test "Cex Ambient" ambient_test.cpp ../plugins/common/ModPanel.cpp ../plugins/ambient/Processor.cpp ../plugins/ambient/Editor.cpp)

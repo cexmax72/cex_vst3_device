@@ -20,6 +20,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/gendy` | codice nostro (`cex_instr_Gendy`); idee da Iannis Xenakis, *Formalized Music*, cap. XIII-XIV, da Eric Lyon, *Designing Audio Objects for Max/MSP and Pd*, cap. 13, e, per il dente di sega, da Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 10 | AGPLv3, come il progetto |
 | `dsp/pulsar` | codice nostro (`cex_instr_Pulsar`); la sintesi pulsar è di Curtis Roads, *Microsound*, cap. 4 | AGPLv3, come il progetto |
 | `dsp/terrain` | codice nostro (`cex_instr_Terrain`); l'idea dell'orbita su una superficie è di Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 9 | AGPLv3, come il progetto |
+| `dsp/ambient` | codice nostro (`cex_instr_Ambient`); l'idea di riunire grani, corde, ritmi e delay viene da AMBIENTWS: nessun codice preso | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |

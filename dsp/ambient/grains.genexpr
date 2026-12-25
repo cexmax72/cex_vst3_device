@@ -1,0 +1,213 @@
+// Il motore Grains di cex_instr_Ambient. In piu': mv = modulazioni di ogni voce (semitoni, posizione nell'onda, ottave di durata); gr 14 e 15 portano la seconda nei grani; szn = durata con la modulazione dell'ultima nota, per il volume della nuvola.
+// cex_instr_Ambient: cloud of long wavetable grains, 8 voices, up to 64 grains at once.
+// tab: 9 mip levels (256 to 1 harmonics) x 8 frames x 1025 samples, written by am_tables.js
+// A grain follows the pitch (Glide) and the envelope of its note; if the voice goes to another note it ends as it was.
+// Freeze: every grain stops where it is loudest and no new one starts.
+Param on(1);
+Param tune(0);
+History ons(0);
+
+Buffer tab("cex_am_tab");
+Param wav(0.35);
+Param siz(1.8);
+Param den(12);
+Param spr(0.3);
+Param gli(0.4);
+Param att(1.2);
+Param rel(4);
+Param det(7);
+Param ton(2400);
+Param lev(-6);
+Param frz(0);
+Param nv(8);
+Param bend(0);
+Param szn(1.8);
+Data vo(8, 10);
+Data gr(64, 16);
+Data mv(8, 3);
+History cn(0);
+History gc(0);
+History acc(0);
+History rr(0);
+History ser(0);
+History lastp(60);
+History first(1);
+History gf(0);
+History wvs(0.35);
+History gn(0);
+History nrm(0.4);
+History a1(0);
+History a2(0);
+History b1(0);
+History b2(0);
+History w(0.2);
+// vo: 0 pitch 1 target 2 gate 3 envelope 4 velocity 5 note 6 order 7 id 8 phase increment 9 mip level
+// gr: 0 life 0..1 (below 0 = free) 1 life step 2 phase 3 increment 4 mip 5 loudness 6 voice 7 id 8 wave offset 9 left 10 right 11 peak 12 detune 13 first grain
+nev = in1;
+nall = 0;
+np = in2;
+nw = in3;
+ons = ons + (on - ons) * 0.0005;
+run = ons > 0.0005;
+born = -1;
+if (nev > 0.5) {
+	if (nall > 0.5) { for (j = 0; j < 8; j += 1) { poke(vo, 0, j, 2); } }
+	if (nw > 0.5) {
+		best = 0;
+		bs = 1000000000;
+		for (j = 0; j < 8; j += 1) {
+			if (j < nv) {
+				sc = peek(vo, j, 2) > 0.5 ? 10 + peek(vo, j, 6) : peek(vo, j, 3);
+				if (peek(vo, j, 5) == np && peek(vo, j, 3) > 0.0001) { sc = -1; }
+				if (sc < bs) { bs = sc; best = j; }
+			}
+		}
+		ser = ser + 1;
+		if (bs >= 0 || peek(vo, best, 2) > 0.5) { poke(vo, ser, best, 7); }
+		if (bs >= 0) {
+			poke(vo, gli > 0.001 && first < 0.5 ? lastp : np, best, 0);
+			poke(vo, bs < 10 ? 0 : 0.3 * peek(vo, best, 3), best, 3);
+		}
+		poke(vo, np, best, 1);
+		poke(vo, 1, best, 2);
+		poke(vo, (nw / 127) * (0.4 + 0.6 * nw / 127), best, 4);
+		poke(vo, np, best, 5);
+		poke(vo, ser, best, 6);
+		lastp = np;
+		first = 0;
+		born = best;
+	} else if (np > 0.5) {
+		for (j = 0; j < 8; j += 1) { if (peek(vo, j, 5) == np) { poke(vo, 0, j, 2); } }
+	}
+}
+o1 = 0;
+o2 = 0;
+if (run) {
+	// one voice per sample: envelope, glide, pitch, mip level
+	cn = cn + 1;
+	if (cn > 7) { cn = 0; }
+	env = peek(vo, cn, 3);
+	if (peek(vo, cn, 2) > 0.5 && cn < nv) { env = min(1, env + 8 / (max(0.002, att) * samplerate)); }
+	else if (frz < 0.5) { env = env * exp(-55.2 / (max(0.02, rel) * samplerate)); }
+	poke(vo, env, cn, 3);
+	pc = peek(vo, cn, 0);
+	pc = pc + (peek(vo, cn, 1) - pc) * (1 - exp(-8 / (max(0.0005, 0.35 * gli) * samplerate)));
+	poke(vo, pc, cn, 0);
+	fq = min(440 * pow(2, (pc - 69 + tune + bend + peek(mv, cn, 0)) / 12), 0.45 * samplerate);
+	poke(vo, fq / samplerate, cn, 8);
+	poke(vo, clamp(ceil(log2(256 * fq / (0.42 * samplerate))), 0, 8), cn, 9);
+
+	// a new grain: at every note and then Density times a second, the sounding voices in turn
+	acc = acc + den * (1 + 0.5 * noise()) / samplerate;
+	pick = -1;
+	if (frz < 0.5) {
+		if (born >= 0) { pick = born; acc = 0; }
+		else if (acc >= 1) {
+			acc = acc - 1;
+			for (j = 1; j < 9; j += 1) {
+				k = rr + j;
+				k = k - 8 * floor(k / 8);
+				if (pick < 0 && peek(vo, k, 3) > 0.001) { pick = k; }
+			}
+		}
+	} else { acc = 0; }
+	if (pick >= 0) {
+		rr = pick;
+		slot = -1;
+		for (j = 0; j < 64; j += 1) {
+			k = gf + j;
+			k = k >= 64 ? k - 64 : k;
+			if (slot < 0 && peek(gr, k, 1) <= 0) { slot = k; }
+		}
+		if (slot >= 0) {
+			gf = slot + 1 > 63 ? 0 : slot + 1;
+			isn = born >= 0;
+			sz = max(0.02, siz * pow(2, 0.6 * spr * noise() + peek(mv, pick, 2)));
+			poke(gr, 0, slot, 0);
+			poke(gr, 1 / (sz * samplerate), slot, 1);
+			poke(gr, abs(noise()), slot, 2);
+			dt = pow(2, det * noise() / 1200);
+			poke(gr, dt, slot, 12);
+			poke(gr, peek(vo, pick, 8) * dt, slot, 3);
+			poke(gr, peek(vo, pick, 9), slot, 4);
+			poke(gr, (isn ? 1 : peek(vo, pick, 3)) * peek(vo, pick, 4), slot, 5);
+			poke(gr, pick, slot, 6);
+			poke(gr, peek(vo, pick, 7), slot, 7);
+			poke(gr, 0.5 * spr * noise(), slot, 8);
+			pn = clamp((0.25 + 0.75 * spr) * noise(), -1, 1);
+			poke(gr, sqrt(0.5 * (1 - pn)), slot, 9);
+			poke(gr, sqrt(0.5 * (1 + pn)), slot, 10);
+			poke(gr, isn ? clamp(att / sz, 0.004, 0.5) : 0.5, slot, 11);
+			poke(gr, isn, slot, 13);
+			poke(gr, peek(mv, pick, 1), slot, 14);
+			poke(gr, peek(mv, pick, 1), slot, 15);
+		}
+	}
+
+	// one grain per sample: it follows its voice; display
+	gc = gc + 1;
+	if (gc > 63) { gc = 0; }
+	if (peek(gr, gc, 1) > 0) {
+		k = peek(gr, gc, 6);
+		if (peek(vo, k, 7) == peek(gr, gc, 7)) {
+			poke(gr, peek(vo, k, 8) * peek(gr, gc, 12), gc, 3);
+			poke(gr, peek(vo, k, 9), gc, 4);
+			poke(gr, peek(mv, k, 1), gc, 15);
+			if (peek(vo, k, 2) < 0.5) { poke(gr, 0, gc, 13); }
+			if (peek(gr, gc, 13) < 0.5 && frz < 0.5) { poke(gr, min(peek(gr, gc, 5) + 0.05, peek(vo, k, 3) * peek(vo, k, 4)), gc, 5); }
+		}
+	}
+
+	// the cloud
+	wvs = wvs + (clamp(wav, 0, 1) - wvs) * 0.0005;
+	for (g = 0; g < 64; g += 1) {
+		ds = peek(gr, g, 1);
+		if (ds > 0) {
+			lf = peek(gr, g, 0);
+			pk = peek(gr, g, 11);
+			x = lf < pk ? lf / pk : (1 - lf) / (1 - pk);
+			am = x * x * (3 - 2 * x) * peek(gr, g, 5);
+			ph = peek(gr, g, 2);
+			wo = peek(gr, g, 14);
+			wo = wo + (peek(gr, g, 15) - wo) * 0.004;
+			poke(gr, wo, g, 14);
+			fr = 7 * clamp(wvs + wo + peek(gr, g, 8), 0, 1);
+			f0 = min(6, floor(fr));
+			ba = (peek(gr, g, 4) * 8 + f0) * 1025 + ph * 1024;
+			y0 = peek(tab, ba, 0, interp="linear");
+			y0 = y0 + (peek(tab, ba + 1025, 0, interp="linear") - y0) * (fr - f0);
+			o1 = o1 + y0 * am * peek(gr, g, 9);
+			o2 = o2 + y0 * am * peek(gr, g, 10);
+			ph = ph + peek(gr, g, 3);
+			poke(gr, ph - floor(ph), g, 2);
+			if (frz < 0.5 || lf < pk) {
+				lf = lf + ds;
+				poke(gr, lf, g, 0);
+				if (lf >= 1) { poke(gr, 0, g, 1); }
+			}
+		}
+	}
+	nrm = nrm + (0.9 / sqrt(max(1, 0.4 * min(64, den * szn))) - nrm) * 0.0005;
+	gn = gn + (dbtoa(lev) - gn) * 0.001;
+	o1 = o1 * nrm;
+	o2 = o2 * nrm;
+	// Tone: low-pass, 12 dB per octave
+	w = w + (tan(PI * clamp(ton, 60, 0.45 * samplerate) / samplerate) - w) * 0.002;
+	c1 = 1 / (1 + w * (w + 1.3));
+	c2 = w * c1;
+	c3 = w * c2;
+	u3 = o1 - a2;
+	u1 = c1 * a1 + c2 * u3;
+	u2 = a2 + c2 * a1 + c3 * u3;
+	a1 = fixdenorm(2 * u1 - a1);
+	a2 = fixdenorm(2 * u2 - a2);
+	o1 = u2 * gn * ons;
+	u3 = o2 - b2;
+	u1 = c1 * b1 + c2 * u3;
+	u2 = b2 + c2 * b1 + c3 * u3;
+	b1 = fixdenorm(2 * u1 - b1);
+	b2 = fixdenorm(2 * u2 - b2);
+	o2 = u2 * gn * ons;
+}
+out1 = o1;
+out2 = o2;
