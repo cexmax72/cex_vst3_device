@@ -41,3 +41,4 @@ cex_plugin_test(modalvoice_test "Cex ModalVoice" modalvoice_test.cpp ../plugins/
 target_link_libraries(modalvoice_test PRIVATE cex_modalvoice)
 cex_plugin_test(tideosc_test "Cex TideOsc" tideosc_test.cpp ../plugins/common/ModPanel.cpp ../plugins/tideosc/Processor.cpp ../plugins/tideosc/Editor.cpp)
 target_link_libraries(tideosc_test PRIVATE cex_tideosc)
+cex_plugin_test(wavetable_test "Cex Wavetable" wavetable_test.cpp ../plugins/common/ModPanel.cpp ../plugins/wavetable/Processor.cpp ../plugins/wavetable/Editor.cpp ../dsp/wavetable/Waves.cpp)

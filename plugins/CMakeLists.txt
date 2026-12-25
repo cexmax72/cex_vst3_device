@@ -132,3 +132,6 @@ cex_plugin(CexTideOsc "Cex TideOsc" CxTi TRUE
     SOURCES tideosc/Processor.cpp tideosc/Editor.cpp
     CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
 target_link_libraries(CexTideOsc PRIVATE cex_tideosc)
+cex_plugin(CexWavetable "Cex Wavetable" CxWv TRUE
+    SOURCES wavetable/Processor.cpp wavetable/Editor.cpp ../dsp/wavetable/Waves.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
