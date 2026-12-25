@@ -103,3 +103,18 @@ cex_plugin(CexShapeOsc "Cex ShapeOsc" CxSo TRUE
     SOURCES shapeosc/Processor.cpp shapeosc/Editor.cpp
     CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
 target_link_libraries(CexShapeOsc PRIVATE cex_shapeosc)
+# gli eccitatori e i corpi di Cex ModalVoice, in una libreria a parte
+file(GLOB_RECURSE CEX_ELEMENTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../libs/elements/*.cc)
+add_library(cex_modalvoice STATIC ../dsp/modalvoice/Model.cpp ${CEX_ELEMENTS})
+target_include_directories(cex_modalvoice PRIVATE ../libs/elements)
+target_compile_definitions(cex_modalvoice PRIVATE TEST _USE_MATH_DEFINES)
+set_target_properties(cex_modalvoice PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(cex_modalvoice PRIVATE /W0)
+else()
+    target_compile_options(cex_modalvoice PRIVATE -w)
+endif()
+cex_plugin(CexModalVoice "Cex ModalVoice" CxMo TRUE
+    SOURCES modalvoice/Processor.cpp modalvoice/Editor.cpp
+    CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
+target_link_libraries(CexModalVoice PRIVATE cex_modalvoice)

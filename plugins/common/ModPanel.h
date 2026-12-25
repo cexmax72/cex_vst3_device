@@ -5,8 +5,8 @@
 #include "Panel.h"
 
 namespace cex::inst {
-// una colonna della griglia: scritta, manopola che si muove, e quanta parte della corsa vale il 100%
-struct Dest { const char* label; const char* param; double scale = 1; bool semitones = false; };
+// una colonna della griglia: scritta, manopola che si muove, quanta parte della corsa vale il 100%, e l'altra manopola che a volte prende il suo posto
+struct Dest { const char* label; const char* param; double scale = 1; bool semitones = false; const char* also = ""; };
 juce::Colour tint(int source); juce::Colour voiceTint(int voice); juce::String noteName(int note);
 void setTo(juce::RangedAudioParameter&, float);
 juce::Range<double> reach(const cexmod::Link&, const cexmod::Settings&);      // di quanto un collegamento puo' spostare il comando, in giu' e in su

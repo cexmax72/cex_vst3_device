@@ -22,6 +22,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex MacroVoice` | Timbre Field, Control Sweeps, Strike Scope ([pagina interattiva](MacroVoice_mockup.html), da scaricare e aprire nel browser) | **Strike Scope** (25/12/2026) |
 | `Cex Strings` | String Bench, Decay Waterfall, Strum Lanes ([pagina interattiva](Strings_mockup.html), da scaricare e aprire nel browser) | **String Bench** (25/12/2026) |
 | `Cex ShapeOsc` | Tone Plane, Shape Atlas, Signal Path ([pagina interattiva](ShapeOsc_mockup.html), da scaricare e aprire nel browser) | **Shape Atlas** (25/12/2026) |
+| `Cex ModalVoice` | Mode Map, Exciter Bench, Partial Chart ([pagina interattiva](ModalVoice_mockup.html), da scaricare e aprire nel browser) | **Partial Chart** (25/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)
