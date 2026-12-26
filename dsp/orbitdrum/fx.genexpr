@@ -1,0 +1,124 @@
+// fx.genexpr - cex_instr_OrbitDrum: effects bus, stereo delay in time with Live and an 8-line reverb (FDN).
+// in1-2 = send of the tracks, in3-4 = dry main output (it drives Duck), in5 = beats per second
+// tb = delay time in beats, fbk feedback, dly and rvb levels, siz size, duk = the effects dip under the hits
+Param tb(0.75);
+Param fbk(0.4);
+Param dly(0.5);
+Param rvb(0.25);
+Param siz(0.6);
+Param duk(0);
+Delay dl(400000);
+Delay dr(400000);
+Delay a1(4000);
+Delay a2(4000);
+Delay a3(4000);
+Delay a4(4000);
+Delay r1(24000);
+Delay r2(24000);
+Delay r3(24000);
+Delay r4(24000);
+Delay r5(24000);
+Delay r6(24000);
+Delay r7(24000);
+Delay r8(24000);
+History tms(20000);
+History ll(0);
+History lr(0);
+History sg(0.6);
+History ek(0);
+History sd(0.5);
+History sv(0.25);
+History f1(0);
+History f2(0);
+History f3(0);
+History f4(0);
+History f5(0);
+History f6(0);
+History f7(0);
+History f8(0);
+History qt(410000);      // samples of silence
+
+// delay: crossed feedback, a little darker at each repeat; the time glides like a tape
+tm = clamp(tb / max(0.3, in5) * samplerate, 32, 390000);
+tms = tms + (tm - tms) * 0.0003;
+// reverb: two all-pass filters per side, then eight delay lines mixed with a Householder matrix
+sg = sg + (siz - sg) * 0.0005;
+// the effects rest when their lines hold only silence: more than the longest delay (400000 samples) without a signal
+xl = 0;
+xr = 0;
+wl = 0;
+wr = 0;
+if (max(abs(in1), abs(in2)) > 0.0000001) { qt = 0; }
+if (qt < 410000) {
+	qt = qt + 1;
+	xl = dl.read(tms, interp="linear");
+	xr = dr.read(tms, interp="linear");
+	ll = fixdenorm(ll + (xl - ll) * 0.45);
+	lr = fixdenorm(lr + (xr - lr) * 0.45);
+	dl.write(in1 + lr * min(0.95, fbk));
+	dr.write(in2 + ll * min(0.95, fbk));
+	ms = samplerate * 0.001;
+	d1 = a1.read(4.7 * ms);
+	p1 = in1 - 0.6 * d1;
+	a1.write(p1);
+	p1 = d1 + 0.6 * p1;
+	d2 = a2.read(11.3 * ms);
+	p2 = p1 - 0.6 * d2;
+	a2.write(p2);
+	p2 = d2 + 0.6 * p2;
+	d3 = a3.read(5.3 * ms);
+	p3 = in2 - 0.6 * d3;
+	a3.write(p3);
+	p3 = d3 + 0.6 * p3;
+	d4 = a4.read(10.1 * ms);
+	p4 = p3 - 0.6 * d4;
+	a4.write(p4);
+	p4 = d4 + 0.6 * p4;
+	zz = 0.4 + 1.2 * sg;
+	rt = 0.3 + 5 * sg * sg;
+	dm = 0.35 + 0.35 * (1 - sg);
+	t1 = 29.7 * zz;
+	t2 = 37.1 * zz;
+	t3 = 41.1 * zz;
+	t4 = 43.7 * zz;
+	t5 = 53.3 * zz;
+	t6 = 59.9 * zz;
+	t7 = 67.7 * zz;
+	t8 = 73.1 * zz;
+	f1 = fixdenorm(f1 + (r1.read(t1 * ms, interp="linear") - f1) * dm);
+	f2 = fixdenorm(f2 + (r2.read(t2 * ms, interp="linear") - f2) * dm);
+	f3 = fixdenorm(f3 + (r3.read(t3 * ms, interp="linear") - f3) * dm);
+	f4 = fixdenorm(f4 + (r4.read(t4 * ms, interp="linear") - f4) * dm);
+	f5 = fixdenorm(f5 + (r5.read(t5 * ms, interp="linear") - f5) * dm);
+	f6 = fixdenorm(f6 + (r6.read(t6 * ms, interp="linear") - f6) * dm);
+	f7 = fixdenorm(f7 + (r7.read(t7 * ms, interp="linear") - f7) * dm);
+	f8 = fixdenorm(f8 + (r8.read(t8 * ms, interp="linear") - f8) * dm);
+	g1 = f1 * pow(10, -0.003 * t1 / rt);
+	g2 = f2 * pow(10, -0.003 * t2 / rt);
+	g3 = f3 * pow(10, -0.003 * t3 / rt);
+	g4 = f4 * pow(10, -0.003 * t4 / rt);
+	g5 = f5 * pow(10, -0.003 * t5 / rt);
+	g6 = f6 * pow(10, -0.003 * t6 / rt);
+	g7 = f7 * pow(10, -0.003 * t7 / rt);
+	g8 = f8 * pow(10, -0.003 * t8 / rt);
+	hh = (g1 + g2 + g3 + g4 + g5 + g6 + g7 + g8) * 0.25;
+	r1.write(p2 + g1 - hh);
+	r2.write(p4 + g2 - hh);
+	r3.write(p2 + g3 - hh);
+	r4.write(p4 + g4 - hh);
+	r5.write(p2 + g5 - hh);
+	r6.write(p4 + g6 - hh);
+	r7.write(p2 + g7 - hh);
+	r8.write(p4 + g8 - hh);
+	wl = (f1 + f3 - f5 + f7) * 0.5;
+	wr = (f2 - f4 + f6 + f8) * 0.5;
+	if (max(max(abs(ll), abs(lr)), max(abs(f1) + abs(f2) + abs(f3) + abs(f4), abs(f5) + abs(f6) + abs(f7) + abs(f8))) > 0.0000001) { qt = 0; }
+}
+
+// duck: envelope of the dry hits
+ek = max(max(abs(in3), abs(in4)), ek * exp(-1 / (0.12 * samplerate)));
+gk = 1 / (1 + duk * 8 * ek);
+sd = sd + (dly - sd) * 0.002;
+sv = sv + (rvb - sv) * 0.002;
+out1 = (xl * sd + wl * sv) * gk;
+out2 = (xr * sd + wr * sv) * gk;

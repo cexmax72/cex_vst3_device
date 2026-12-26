@@ -42,12 +42,21 @@ inline void glowLine(G& g, const juce::Path& p, C c, float w = 2)
 inline void node(G& g, float x, float y) { g.setColour(glass); circ(g, x, y, 9); g.setColour(marker); g.drawEllipse(x - 9, y - 9, 18, 18, 2.5f); circ(g, x, y, 3); }
 inline void dashed(G& g, float x0, float y0, float x1, float y1, C c, float on = 2, float off = 4) { const float ds[] { on, off }; g.setColour(c); g.drawDashedLine({ x0, y0, x1, y1 }, ds, 2, 1); }
 
+// il cappuccio zigrinato, girato all'angolo a
+inline void knobCap(G& g, float x, float y, float r, float a)
+{
+	shadow(g, { x - r, y - r, 2 * r, 2 * r }, r, 6, 5, .5f); g.setColour(rgb(0x17181a)); circ(g, x, y, r);
+	juce::Path p; for (int i = 0; i < 60; ++i) { const auto q = polar(x, y, r * (i % 2 ? 1.0f : .955f), (float) i * 2 * kPi / 60 + a); i ? p.lineTo(q) : p.startNewSubPath(q); } p.closeSubPath(); g.setGradientFill(lin(x, y - r, x, y + r, { { 0, rgb(0x4b4d50) }, { 1, rgb(0x1b1c1e) } })); g.fillPath(p);
+	g.setGradientFill(lin(x - r, y - r, x + r, y + r, { { 0, rgb(0xd8d8d4) }, { .5, rgb(0x9c9c98) }, { 1, rgb(0x6e6e6a) } })); circ(g, x, y, r * .72f);
+	g.setColour(rgb(0x17181a)); g.drawLine({ polar(x, y, r * .2f, a), polar(x, y, r * .72f, a) }, 3); g.setColour(ivory); g.drawLine({ polar(x, y, r * .74f, a), polar(x, y, r * .97f, a) }, 3);
+}
+
 // ---- manopola: piccola con venti tacche, grande con la scala incisa
 struct Dial : cex::KnobBase
 {
 	struct Mark { float u; juce::String label; float len = 5, width = 1; };
 	struct Dot { float u; C colour; };
-	juce::String id; float r, cy, window = 74, namePx = 12; bool big; std::vector<Mark> marks; std::vector<Dot> dots;
+	juce::String id; float r, cy, window = 74, namePx = 12, valuePx = 12.5f; bool big; std::vector<Mark> marks; std::vector<Dot> dots;
 	Dial(juce::RangedAudioParameter& p, const char* i, float radius) : KnobBase(p), id(i), r(radius), cy(radius + (radius > 40 ? 40.0f : 16.0f)), big(radius > 40)
 	{
 		setTitle(param.getName(64)); setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setSize(big ? 216 : 104, (int) (cy + r + 72));
@@ -66,11 +75,8 @@ struct Dial : cex::KnobBase
 		if (marks.empty()) for (int i = 0; i <= 20; ++i) tick(kA0 + kAR * (float) i / 20, i % 5 ? 4.0f : 8.0f, i % 5 ? 1.0f : 1.6f);
 		for (const auto& m : marks) { tick(kA0 + kAR * m.u, m.len, m.width); if (m.label.isNotEmpty()) { const auto p = polar(x, y, r + 26, kA0 + kAR * m.u); text(g, m.label, p.x, p.y, bahn(12), ivory); } }
 		for (const auto& d : dots) { const auto p = polar(x, y, r + 2, kA0 + kAR * clip01(d.u)); g.setColour(d.colour); circ(g, p.x, p.y, 3.4f); }
-		shadow(g, { x - r, y - r, 2 * r, 2 * r }, r, 6, 5, .5f); g.setColour(rgb(0x17181a)); circ(g, x, y, r);
-		juce::Path p; for (int i = 0; i < 60; ++i) { const auto q = polar(x, y, r * (i % 2 ? 1.0f : .955f), (float) i * 2 * kPi / 60 + a); i ? p.lineTo(q) : p.startNewSubPath(q); } p.closeSubPath(); g.setGradientFill(lin(x, y - r, x, y + r, { { 0, rgb(0x4b4d50) }, { 1, rgb(0x1b1c1e) } })); g.fillPath(p);
-		g.setGradientFill(lin(x - r, y - r, x + r, y + r, { { 0, rgb(0xd8d8d4) }, { .5, rgb(0x9c9c98) }, { 1, rgb(0x6e6e6a) } })); circ(g, x, y, r * .72f);
-		g.setColour(rgb(0x17181a)); g.drawLine({ polar(x, y, r * .2f, a), polar(x, y, r * .72f, a) }, 3); g.setColour(ivory); g.drawLine({ polar(x, y, r * .74f, a), polar(x, y, r * .97f, a) }, 3);
-		text(g, name().toUpperCase(), x, y + r + 22, bahn(namePx, true, .8f), ivory); g.setColour(rgb(0x0b0f0c)); g.fillRoundedRectangle(x - window / 2, y + r + 32, window, 18, 2); text(g, shown(), x, y + r + 41.5f, bahn(12.5f), phosphor);
+		knobCap(g, x, y, r, a);
+		text(g, name().toUpperCase(), x, y + r + 22, bahn(namePx, true, .8f), ivory); g.setColour(rgb(0x0b0f0c)); g.fillRoundedRectangle(x - window / 2, y + r + 32, window, 18, 2); text(g, shown(), x, y + r + 41.5f, bahn(valuePx), phosphor);
 		if (const auto s = role(); s.isNotEmpty()) text(g, s, x, y + r + 60, bahn(12), faint);
 		if (! act) g.endTransparencyLayer();
 	}

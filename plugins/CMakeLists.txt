@@ -138,3 +138,6 @@ cex_plugin(CexWavetable "Cex Wavetable" CxWv TRUE
 cex_plugin(CexHarmOsc "Cex HarmOsc" CxHo TRUE
     SOURCES harmosc/Processor.cpp harmosc/Editor.cpp
     CLAP_FEATURES instrument synthesizer stereo VST3_CATEGORIES Instrument Synth)
+cex_plugin(CexOrbitDrum "Cex OrbitDrum" CxOd TRUE
+    SOURCES orbitdrum/Processor.cpp orbitdrum/Editor.cpp
+    CLAP_FEATURES instrument drum-machine stereo VST3_CATEGORIES Instrument Drum)

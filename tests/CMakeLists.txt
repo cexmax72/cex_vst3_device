@@ -43,3 +43,4 @@ cex_plugin_test(tideosc_test "Cex TideOsc" tideosc_test.cpp ../plugins/common/Mo
 target_link_libraries(tideosc_test PRIVATE cex_tideosc)
 cex_plugin_test(wavetable_test "Cex Wavetable" wavetable_test.cpp ../plugins/common/ModPanel.cpp ../plugins/wavetable/Processor.cpp ../plugins/wavetable/Editor.cpp ../dsp/wavetable/Waves.cpp)
 cex_plugin_test(harmosc_test "Cex HarmOsc" harmosc_test.cpp ../plugins/common/ModPanel.cpp ../plugins/harmosc/Processor.cpp ../plugins/harmosc/Editor.cpp)
+cex_plugin_test(orbitdrum_test "Cex OrbitDrum" orbitdrum_test.cpp ../plugins/orbitdrum/Processor.cpp ../plugins/orbitdrum/Editor.cpp)
