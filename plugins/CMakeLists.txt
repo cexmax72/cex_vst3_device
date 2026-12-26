@@ -151,3 +151,6 @@ cex_plugin(CexAmenBreak "Cex AmenBreak" CxAb TRUE
 cex_plugin(CexPermute "Cex Permute" CxPt TRUE MIDI_OUT
     SOURCES permute/Processor.cpp permute/Editor.cpp
     CLAP_FEATURES note-effect instrument VST3_CATEGORIES Instrument Generator)
+cex_plugin(CexRandomSeq "Cex RandomSeq" CxRq TRUE MIDI_OUT
+    SOURCES randomseq/Processor.cpp randomseq/Editor.cpp
+    CLAP_FEATURES note-effect instrument VST3_CATEGORIES Instrument Generator)

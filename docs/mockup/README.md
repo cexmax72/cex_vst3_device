@@ -29,6 +29,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex OrbitDrum` | Orbit Map, Phase Chart, Step Bench ([pagina interattiva](OrbitDrum_mockup.html), da scaricare e aprire nel browser) | **Orbit Map** (26/12/2026) |
 | `Cex AmenBreak` | Cut Map, Break Scope, Jump Plot ([pagina interattiva](AmenBreak_mockup.html), da scaricare e aprire nel browser) | **Cut Map** (26/12/2026) |
 | `Cex Permute` | Braid Chart, Factor Tree, Order Plane ([pagina interattiva](Permute_mockup.html), da scaricare e aprire nel browser) | **Braid Chart** (26/12/2026) |
+| `Cex RandomSeq` | Loop Stack, Odds Chart, Event Roll ([pagina interattiva](RandomSeq_mockup.html), da scaricare e aprire nel browser) | **Event Roll** (26/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)
