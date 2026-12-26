@@ -45,3 +45,4 @@ cex_plugin_test(wavetable_test "Cex Wavetable" wavetable_test.cpp ../plugins/com
 cex_plugin_test(harmosc_test "Cex HarmOsc" harmosc_test.cpp ../plugins/common/ModPanel.cpp ../plugins/harmosc/Processor.cpp ../plugins/harmosc/Editor.cpp)
 cex_plugin_test(orbitdrum_test "Cex OrbitDrum" orbitdrum_test.cpp ../plugins/orbitdrum/Processor.cpp ../plugins/orbitdrum/Editor.cpp)
 cex_plugin_test(amenbreak_test "Cex AmenBreak" amenbreak_test.cpp ../plugins/amenbreak/Processor.cpp ../plugins/amenbreak/Editor.cpp)
+cex_plugin_test(permute_test "Cex Permute" permute_test.cpp ../plugins/permute/Processor.cpp ../plugins/permute/Editor.cpp)

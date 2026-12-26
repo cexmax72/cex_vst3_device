@@ -1,16 +1,16 @@
-// Otto snapshot dei parametri, salvati nello stato del plug-in. Solo thread dei messaggi.
+// Snapshot dei parametri (otto, o quanti ne vuole il plug-in), salvati nello stato del plug-in. Solo thread dei messaggi.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <functional>
 
 namespace cex {
-class Snapshots
+template <int N> class SnapshotBank
 {
 public:
-	static constexpr int count = 8;
+	static constexpr int count = N;
 	// skip = parametri che non entrano negli snapshot (tasti a impulso, Freeze)
-	Snapshots(juce::AudioProcessorValueTreeState& s, juce::StringArray skipIds) : apvts(s), skip(std::move(skipIds)) {}
+	SnapshotBank(juce::AudioProcessorValueTreeState& s, juce::StringArray skipIds) : apvts(s), skip(std::move(skipIds)) {}
 
 	// quello che un plug-in aggiunge ai parametri: scrive e rilegge proprieta' sue
 	std::function<void(juce::ValueTree&)> also; std::function<void(const juce::ValueTree&)> back;
@@ -57,4 +57,5 @@ private:
 	juce::AudioProcessorValueTreeState& apvts; juce::StringArray skip;
 	std::array<juce::ValueTree, count> slot; int cur = -1;
 };
+using Snapshots = SnapshotBank<8>;
 }

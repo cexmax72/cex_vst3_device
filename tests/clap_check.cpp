@@ -56,7 +56,7 @@ int main(int, char** a)
         if (no) for (uint32_t i = 0; i < N; ++i) peak = std::max(peak, std::fabs(out[0].data32[0][i]));
     }
     printf("notes out: %d on, %d off (as MIDI %d)  peak %.3f\n", o.on, o.off, o.midi, peak);
-    OK(! inst || peak > .001f, "lo strumento non suona"); std::string s1, s2; clap_ostream_t os { &s1, wr }; OK(st && st->save(p, &os), "save"); Rd r { &s1, 0 }; clap_istream_t is { &r, rd }; OK(st->load(p, &is), "load state");
+    OK(! inst || peak > .001f || o.on + o.midi > 0, "lo strumento non suona"); std::string s1, s2; clap_ostream_t os { &s1, wr }; OK(st && st->save(p, &os), "save"); Rd r { &s1, 0 }; clap_istream_t is { &r, rd }; OK(st->load(p, &is), "load state");
     clap_ostream_t o2 { &s2, wr }; st->save(p, &o2); OK(s1 == s2, "state differs"); printf("state ok, %zu bytes\n", s1.size());
     p->stop_processing(p); p->deactivate(p); p->destroy(p); e->deinit(); puts("PASS"); return 0;
 }

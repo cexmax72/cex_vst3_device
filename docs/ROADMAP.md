@@ -34,7 +34,7 @@ Due modulatori insieme (Mod A e Mod B), ognuno con uno dei cinque motori e quatt
 | 3. Instrument con motore nostro | Modulazioni interne, poi TableOsc, Additive, Gendy, Pulsar, Terrain, Ambient | 6 instrument. Costruiti: modulazioni interne e Cex TableOsc (24/12/2026), Cex Additive, Cex Gendy, Cex Pulsar, Cex Terrain e Cex Ambient (25/12/2026) |
 | 4. Instrument da codice MIT | MacroVoice, Strings, ShapeOsc, ModalVoice, TideOsc, Wavetable, HarmOsc | 13 instrument. Costruiti: Cex MacroVoice, Cex Strings, Cex ShapeOsc, Cex ModalVoice, Cex TideOsc, Cex Wavetable e Cex HarmOsc (25/12/2026): fase finita |
 | 5. Batterie | OrbitDrum, amenbreak | 15 instrument. Costruiti: Cex OrbitDrum e Cex AmenBreak (26/12/2026) |
-| 6. MIDI | Permute, RandomSeq, DrumMap, Conductor e Part uniti | 4 plug-in, soprattutto per Bitwig |
+| 6. MIDI | Permute, RandomSeq, DrumMap, Conductor e Part uniti | 4 plug-in, soprattutto per Bitwig. Costruito: Cex Permute (26/12/2026) |
 | 7. Distribuzione | Installer, licenze, manuale | Se si decide di pubblicarli |
 
 In totale 28 plug-in. Per ognuno: tre ipotesi di interfaccia, costruzione, confronto del suono con il device M4L, controlli automatici sui due formati. Le prove in Live e Bitwig si fanno insieme, alla fine.

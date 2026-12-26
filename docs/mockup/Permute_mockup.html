@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cex Permute - three technical interface ideas</title>
+<style>
+html,body{margin:0;background:#17171a;color:#cfcfd4;font:14px "Segoe UI",sans-serif}
+#bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px}
+#bar button{font:inherit;color:inherit;background:#26262b;border:1px solid #3a3a42;border-radius:6px;padding:7px 16px;cursor:pointer}
+#bar button.on{background:#e8e8ea;color:#17171a}
+canvas{display:block;margin:0 auto;touch-action:none}
+body.shot #bar{display:none}
+</style></head><body>
+<div id="bar"></div><canvas id="c"></canvas>
+<script>
+// Mockup only: the sound is simulated on screen, no sound is produced.
+const W=1200,H=720,TAU=Math.PI*2,cv=document.getElementById('c'),X=cv.getContext('2d');
+const shot=location.hash.includes('shot');if(shot)document.body.classList.add('shot');
+const DPR=Math.max(2,window.devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
+let sd=7;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;},rs=()=>rnd()*2-1;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
+
+// ---- helpers and controls
+let HOT=[];
+const hot=(x,y,w,h,o)=>HOT.push({x,y,w,h,...o});
+const knobHot=(k,x,y,r)=>hot(x-r,y-r,2*r,2*r,{knob:k});
+const btnHot=(x,y,w,h,fn)=>hot(x,y,w,h,{fn});
+function T(s,x,y,f,c,al='center',ls=0){X.font=f;X.fillStyle=c;X.textAlign=al;X.textBaseline='middle';X.letterSpacing=ls+'px';X.fillText(s,x,y);X.letterSpacing='0px';}
+const circ=(x,y,r)=>{X.beginPath();X.arc(x,y,Math.max(0,r),0,TAU);};
+const rr=(x,y,w,h,r)=>{X.beginPath();X.roundRect(x,y,w,h,r);};
+const lin=(x0,y0,x1,y1,...s)=>{const g=X.createLinearGradient(x0,y0,x1,y1);s.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+const rad=(x,y,r0,r1,...s)=>{const g=X.createRadialGradient(x,y,r0,x,y,r1);s.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+const A0=.75*Math.PI,AR=1.5*Math.PI;
+
+// ---- the parts of the Cex Filter panel, shared by the three plug-ins
+const iF=(s,b)=>(b?'600 ':'400 ')+s+'px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';const IW='#e9e6da',IG='#a9a798',PH='#7dffb0',DG='#6fae8c',GL='#07130d',OL='#ffb347',OR='#62c8ff',NW='#eafff2',g1='rgba(125,255,176,.09)',g2='rgba(125,255,176,.26)';
+const pol=(x,y,r,a)=>[x+Math.cos(a)*r,y+Math.sin(a)*r];
+function dial(k,x,y,r,o={}){const v=N(k),a=A0+AR*v;X.save();if(off(k))X.globalAlpha=.4;X.strokeStyle=IW;X.lineCap='butt';const tick=(u,l,w)=>{const q=A0+AR*u;X.lineWidth=w;X.beginPath();X.moveTo(...pol(x,y,r+5,q));X.lineTo(...pol(x,y,r+5+l,q));X.stroke();};
+ if(o.marks){for(const[u,l,s]of o.marks){tick(u,l?11:5,l?2:1);if(l)T(l,...pol(x,y,r+26,A0+AR*u),iF(12),IW);}}else for(let i=0;i<=20;i++)tick(i/20,i%5?4:8,i%5?1:1.6);
+ for(const[u,c]of o.dots||[]){circ(...pol(x,y,r+2,A0+AR*cl(u,0,1)),3.4);X.fillStyle=c;X.fill();}
+ X.shadowColor='rgba(0,0,0,.65)';X.shadowBlur=9;X.shadowOffsetY=5;circ(x,y,r);X.fillStyle='#17181a';X.fill();X.shadowBlur=0;X.shadowOffsetY=0;X.beginPath();for(let i=0;i<60;i++)X.lineTo(...pol(x,y,r*(i%2?1:.955),i*TAU/60+a));X.closePath();X.fillStyle=lin(x,y-r,x,y+r,[0,'#4b4d50'],[1,'#1b1c1e']);X.fill();circ(x,y,r*.72);X.fillStyle=lin(x-r,y-r,x+r,y+r,[0,'#d8d8d4'],[.5,'#9c9c98'],[1,'#6e6e6a']);X.fill();
+ X.lineWidth=3;X.strokeStyle='#17181a';X.beginPath();X.moveTo(...pol(x,y,r*.2,a));X.lineTo(...pol(x,y,r*.72,a));X.stroke();X.strokeStyle=IW;X.beginPath();X.moveTo(...pol(x,y,r*.74,a));X.lineTo(...pol(x,y,r*.97,a));X.stroke();
+ T((o.name||LB(k)).toUpperCase(),x,y+r+22,iF(o.fs||12,1),IW,'center',o.fs?.3:.8);const w=o.w||74;rr(x-w/2,y+r+32,w,18,2);X.fillStyle='#0b0f0c';X.fill();T(F(k),x,y+r+41.5,iF(12.5),PH);if(o.role)T(o.role,x,y+r+60,iF(12),IG);X.restore();knobHot(k,x,y,r+3);}
+function key(s,x,y,w,h,on,fn,dim){X.save();if(dim)X.globalAlpha=.4;rr(x,y,w,h,3);X.fillStyle='#141516';X.fill();rr(x+2,y+(on?3:1),w-4,h-5,2);X.fillStyle=on?lin(0,y,0,y+h,[0,'#c9c6ba'],[1,'#e9e6da']):lin(0,y,0,y+h,[0,'#5b5d60'],[1,'#3b3d40']);X.fill();T(s,x+w/2+(on&&w>50?3:0),y+h/2+(on?1:-1),iF(w<50?11.5:12.5,1),on?'#17181a':IW);if(on&&(w>50||w>22&&String(s).length<3)){circ(x+7,y+8,2.5);X.fillStyle='#ff7a2a';X.fill();}X.restore();btnHot(x,y,w,h,fn);}
+const fr=(x,y,w,h,s)=>{X.lineWidth=1.3;X.strokeStyle='rgba(233,230,218,.55)';rr(x,y,w,h,5);X.stroke();X.font=iF(12.5,1);X.letterSpacing='1.5px';const q=X.measureText(s).width+14;X.letterSpacing='0px';X.fillStyle=y<100?'#3e4246':'#363a3e';X.fillRect(x+14,y-8,q,16);T(s,x+21,y+.5,iF(12.5,1),IW,'left',1.5);};
+const lcd=(x,y,w,h)=>{rr(x,y,w,h,4);X.fillStyle=GL;X.fill();};
+function plate(name,sub){X.fillStyle=lin(0,0,0,H,[0,'#3f4347'],[1,'#303337']);X.fillRect(0,0,W,H);for(let i=0;i<180;i++){X.fillStyle=`rgba(255,255,255,${.008+.008*Math.sin(i*5.7)})`;X.fillRect(0,i*4,W,1);}
+ for(const[x,y]of[[16,16],[1184,16],[16,704],[1184,704]]){circ(x,y,7);X.fillStyle='#8d8f90';X.fill();X.lineWidth=2;X.strokeStyle='#3a3c3e';X.beginPath();X.moveTo(x-4,y-3);X.lineTo(x+4,y+3);X.stroke();}
+ T('CEX',40,34,iF(15,1),IW,'left',2);T(name,82,34,iF(15),IW,'left',2);X.font=iF(15);X.letterSpacing='2px';const w=X.measureText(name).width;X.letterSpacing='0px';T(sub,100+w,34,iF(13),IG,'left');}
+const bezel=(h)=>{rr(36,54,640,h,14);X.fillStyle='#1a1b1d';X.fill();rr(48,66,616,h-24,8);X.fillStyle=GL;X.fill();};
+function meter(s,x,y,v,gr){T(s,x,y+5,iF(11),IW,'left');for(let i=0;i<28;i++){const d=-48+i*54/28;X.fillStyle=gr?(i<v/24*28?'#ff7a2a':'#1f2123'):20*Math.log10(Math.max(v,1e-3))>d?(d>0?'#ff5a3a':d>-9?'#ffc23a':'#5fe08e'):'#1f2123';X.fillRect(x+28+i*7.2,y,5.4,9);}}
+const snaps=(x,y)=>{for(let i=0;i<8;i++)key(i+1,x+i*30,y,28,28,i==S.snap,()=>S.snap=i);};
+const node=(x,y)=>{circ(x,y,9);X.fillStyle=GL;X.fill();X.lineWidth=2.5;X.strokeStyle=NW;X.stroke();circ(x,y,3);X.fillStyle=NW;X.fill();};
+const dash=(a,b,c,d,col,al=.4)=>{X.save();X.globalAlpha=al;X.setLineDash([2,4]);X.lineWidth=1;X.strokeStyle=col;X.beginPath();X.moveTo(a,b);X.lineTo(c,d);X.stroke();X.restore();};
+const NT=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],SC=[['Major',0,2,4,5,7,9,11],['Minor',0,2,3,5,7,8,10],['Dorian',0,2,3,5,7,9,10],['Phrygian',0,1,3,5,7,8,10],['Lydian',0,2,4,6,7,9,11],['Mixolydian',0,2,4,5,7,9,10],['Harm Minor',0,2,3,5,7,8,11],['Penta Maj',0,2,4,7,9],['Penta Min',0,3,5,7,10],['Blues',0,3,5,6,7,10],['Hirajoshi',0,2,3,7,8],['Whole Tone',0,2,4,6,8,10],['Chromatic',0,1,2,3,4,5,6,7,8,9,10,11]];
+const RB=[2,1,.5,.25,.125,4/3,2/3,1/3,1/6,3,1.5,.75,.375],RN=['1/2','1/4','1/8','1/16','1/32','1/2T','1/4T','1/8T','1/16T','1/2D','1/4D','1/8D','1/16D'],EV=[1,2,4,8],WK=['Hold','Next','Swap','Rnd'],F_=[1,1,2,6,24,120,720,5040,40320];
+const NC=['#62c8ff','#5fd9ae','#a6d85c','#e6d84e','#ffb347','#ff8a72','#ff86c8','#b9a2ff'],NW1='#eafff2';
+const DEF={Idx:[0,100,30.6,v=>v.toFixed(1)+'%'],Cha:[0,6,6,v=>'last '+(Math.round(v)+2)],Rat:[0,12,2,v=>RN[Math.round(v)]],Gat:[5,150,60,v=>Math.round(v)+'%'],Res:[0,8,0,v=>''+Math.round(v)],Vel:[1,127,90,v=>''+Math.round(v)],Acc:[0,64,20,v=>'+'+Math.round(v)],Oct:[0,7,3,v=>''+Math.round(v)]};
+const NAME={Idx:'Index',Cha:'Change',Rat:'Rate',Gat:'Gate',Res:'Rests',Vel:'Velocity',Acc:'Accent',Oct:'Octave'},LB=k=>NAME[k],off=()=>false;
+const P={};for(const k in DEF)P[k]=DEF[k][2];const N=k=>(P[k]-DEF[k][0])/(DEF[k][1]-DEF[k][0]),F=k=>DEF[k][3](P[k]);
+const hs=location.hash,S={src:0,latch:false,root:0,sc:0,on:[1,1,1,1,1,1,1,1],held:[48,55,58,62,65],walk:1,every:0,sync:true,run:true,snap:-1,sn:Array(16).fill(null),ch:1,listen:false,met:0,say:'',sayT:0};
+if(hs.includes('wild')){S.src=1;S.latch=true;S.walk=2;S.every=1;P.Cha=2;P.Rat=3;P.Res=3;P.Gat=110;S.met=1;}if(hs.includes('five')){S.on=[1,1,1,0,1,1,0,1];S.walk=3;S.sc=8;S.root=9;P.Idx=71;}
+S.sn[0]={Idx:30.6,Cha:6,walk:1,every:0};S.sn[1]={Idx:77.2,Cha:3,walk:2,every:1};S.sn[2]={Idx:12.8,Cha:6,walk:3,every:0};
+const say=s=>{S.say=s;S.sayT=2;},mdl=(a,n)=>((a%n)+n)%n;
+// ---- orders and numbers: the same rules as pm_engine.js
+function unrank(q,n){const l=[...Array(n).keys()],o=[];for(let i=n-1;i>=0;i--){o.push(l.splice(Math.floor(q/F_[i]),1)[0]);q%=F_[i];}return o;}
+function rank(o){let q=0;for(let i=0;i<o.length;i++){let c=0;for(let j=i+1;j<o.length;j++)if(o[j]<o[i])c++;q+=c*F_[o.length-1-i];}return q;}
+function bell(r,n){const o=[];for(let j=1;j<=n;j++){const q=Math.floor(r/(F_[n]/F_[j])),p=q%j,b=Math.floor(q/j)%2==0;o.splice(b?j-1-p:p,0,j-1);}return o;}
+function bellRank(o){let r=0;for(let j=1;j<=o.length;j++){const p=o.filter(v=>v<j).indexOf(j-1);r=r*j+(r%2==0?j-1-p:p);}return r;}
+function hash(k){let x=Math.imul((k+1)^0x5bd1e995,0x9e3779b1)>>>0;x=Math.imul(x^(x>>>15),0x85ebca6b)>>>0;x=Math.imul(x^(x>>>13),0xc2b2ae35)>>>0;return((x^(x>>>16))>>>0)/4294967296;}
+const jump=(k,b)=>2*Math.floor(hash(k)*b/2)+mdl(k,2);
+const deg=i=>{const s=SC[S.sc].slice(1);return s[i%s.length]+12*Math.floor(i/s.length);};
+const notes=()=>S.src?S.held.slice().sort((a,b)=>a-b).slice(0,8):[...Array(8).keys()].filter(i=>S.on[i]).map(i=>12*(Math.round(P.Oct)+2)+S.root+deg(i)).filter(p=>p<128);
+const nm=()=>{const c={};return notes().map(p=>{const n=NT[p%12];c[n]=(c[n]||0)+1;return n+(c[n]>2?'↑↑':c[n]>1?'↑':'');});};
+const mov=()=>Math.min(notes().length,Math.round(P.Cha)+2),tot=()=>notes().length?F_[notes().length]:0,base=()=>cl(Math.floor(P.Idx/100*tot()),0,Math.max(0,tot()-1));
+function walk(q,k,K,d){const b=F_[K];if(!S.walk||b<2)return q;if(S.walk==1)return mdl(q+d*(k%b),b);if(S.walk==2)return rank(bell(mdl(bellRank(unrank(q,K))+d*(k%b),b),K));return mdl(q+d*jump(k,b),b);}
+const numAt=k=>{k=Math.max(0,k);const b=F_[mov()],i=base();return Math.floor(i/b)*b+walk(i%b,k,mov(),1);};
+let p=7.2;const len=()=>notes().length+Math.round(P.Res),cyc=()=>len()?Math.floor(p/len()):0,chg=(c=cyc())=>Math.floor(c/EV[S.every]),now=()=>numAt(chg());
+function setNum(t,k=chg()){if(!tot())return;const b=F_[mov()];P.Idx=(Math.floor(t/b)*b+walk(t%b,k,mov(),-1)+.5)/tot()*100;}
+function put(v,s){const o=unrank(now(),notes().length),i=o.indexOf(v);if(i<0||i==s||s<0||s>=o.length)return;o[i]=o[s];o[s]=v;setNum(rank(o));}
+const at=()=>{const n=notes().length;if(!n||!S.run)return -1;const i=mdl(Math.floor(p),len());return i<n?i:-1;};
+const BPM=112;function step(dt){if(S.run)p+=dt*BPM/60/RB[Math.round(P.Rat)];S.sayT=Math.max(0,S.sayT-dt);if(shot&&p>400)p=7.2;}
+const random=()=>{P.Idx=rnd()*100;P.Oct=2;};
+// ---- pieces common to the three ideas
+const al=(c,a)=>c+Math.round(cl(a,0,1)*255).toString(16).padStart(2,'0'),sp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const box=(x,y,w,h,c=g2)=>{X.lineWidth=1;X.strokeStyle=c;X.strokeRect(x+.5,y+.5,w-1,h-1);},cell=(x,y,w,h,c,a)=>{X.fillStyle=al(c,a);X.fillRect(x,y,w,h);};
+const wide=()=>{rr(36,54,1128,342,14);X.fillStyle='#1a1b1d';X.fill();rr(48,66,1104,318,8);X.fillStyle=GL;X.fill();};
+const tab=(s,x,y,w,on,fn,c=PH)=>{if(on){X.fillStyle=c;X.fillRect(x,y,w,17);}else box(x,y,w,17);T(s,x+w/2,y+9,iF(11,1),on?GL:NW1);btnHot(x,y,w,17,fn);};
+function head(t,h){T(t,60,81,iF(14,1),PH,'left');T(h,190,81,iF(11.5),DG,'left');T(S.sayT>0?S.say:tot()?'number '+sp(now()+1)+' of '+sp(tot()):S.src?'play some keys':'choose some notes',1140,81,iF(12,1),S.sayT>0?OL:PH,'right');}
+// the melody that plays now: steps to the right, notes up; drag a note to another step
+let row=-1;function melody(x,y,w,h,lab=true){const n=notes().length;box(x,y,w,h);if(!n)return;const o=unrank(now(),n),K=mov(),cw=w/n,rh=h/n,a=at(),names=nm();cell(x+(n-K)*cw,y,K*cw,h,'#62c8ff',.07);if(a>=0)cell(x+a*cw,y,cw,h,NW1,.1);for(let i=1;i<n;i++){X.fillStyle=g1;X.fillRect(x+i*cw,y,1,h);X.fillRect(x,y+i*rh,w,1);}
+ X.beginPath();o.forEach((v,i)=>X.lineTo(x+(i+.5)*cw,y+(n-v-.5)*rh));X.lineWidth=1.2;X.strokeStyle=al(PH,.35);X.stroke();
+ o.forEach((v,i)=>{const bh=Math.min(rh-5,22),g=cl(P.Gat/100,.1,1);cell(x+i*cw+2,y+(n-1-v)*rh+(rh-bh)/2,(cw-4),bh,NC[v],i==a?.45:.28);cell(x+i*cw+2,y+(n-1-v)*rh+(rh-bh)/2,(cw-4)*g,bh,NC[v],i==a?1:.75);});
+ if(lab)names.forEach((s,v)=>T(s,x-7,y+(n-v-.5)*rh,iF(11.5,1),NC[v],'right'));hot(x,y,w,h,{move:(q,b)=>{const v=n-1-cl(Math.floor((b-y)/rh),0,n-1),s=cl(Math.floor((q-x)/cw),0,n-1);if(row<0)row=v;put(row,s);}});}
+addEventListener('pointerup',()=>row=-1);
+const K=(k,x,y,o={})=>dial(k,x,y,15,{fs:10.5,w:50,...o});
+const lc=(s,x,y,w,fn,c=PH)=>{lcd(x,y,w,24);T(s,x+(fn?24:10),y+12.5,iF(12.5,1),c,'left');if(fn){T('‹',x+12,y+11.5,iF(15,1),PH);T('›',x+w-12,y+11.5,iF(15,1),PH);btnHot(x,y,24,24,()=>fn(-1));btnHot(x+24,y,w-24,24,()=>fn(1));}};
+const SV=['Idx','Cha'];
+function panel(){const Y=414,H2=280,names=nm(),ns=notes();fr(36,Y,300,H2,'NOTES');key('Scale',44,430,92,26,!S.src,()=>S.src=0);key('Keys',139,430,92,26,S.src==1,()=>S.src=1);key('Latch',234,430,94,26,S.latch,()=>S.latch=!S.latch,!S.src);
+ lc(NT[S.root],44,462,86,d=>S.root=mdl(S.root+d,12));lc(SC[S.sc][0],136,462,192,d=>S.sc=mdl(S.sc+d,13));
+ for(let i=0;i<8;i++){const x=44+i*35.7,d=deg(i),on=S.on[i]&&!S.src,j=S.on.slice(0,i).reduce((a,b)=>a+b,0);key(NT[(S.root+d)%12]+(d>=24?'↑↑':d>=12?'↑':''),x,494,34,38,on,()=>{S.on[i]=S.on[i]?0:1;},S.src==1);if(on){X.fillStyle=NC[Math.min(7,j)];X.fillRect(x+5,534,24,2.5);}}
+ K('Oct',84,572);T(S.src?'the keys you hold, up to 8':'degrees of the scale',130,560,iF(11.5),IG,'left');T(ns.length+(ns.length==1?' note':' notes')+', '+sp(tot())+(tot()==1?' order':' orders'),130,582,iF(13,1),IW,'left');T(S.src?'click the keyboard: hold a key':'each one plays once in a cycle',130,604,iF(11.5),IG,'left');
+ const b0=12*(Math.round(S.src?2:P.Oct)+2),ww=284/21,wk=[0,2,4,5,7,9,11];for(let i=0;i<21;i++){const q=b0+12*Math.floor(i/7)+wk[i%7],j=ns.indexOf(q);X.fillStyle=j>=0?NC[j]:'#cfccc0';X.fillRect(44+i*ww+.5,640,ww-1,46);if(j>=0&&q==ns[at()>=0?unrank(now(),ns.length)[at()]:-1]){X.fillStyle='#17181a';circ(44+(i+.5)*ww,677,3);X.fill();}}
+ const tg=q=>{if(!S.src)return say('choose Keys to play here');const i=S.held.indexOf(q);if(i>=0)S.held.splice(i,1);else if(S.held.length<8)S.held.push(q);else say('8 notes at most');};for(let i=0;i<21;i++){const q=b0+12*Math.floor(i/7)+wk[i%7];btnHot(44+i*ww,669,ww,17,()=>tg(q));}
+ for(let i=0;i<21;i++){if([2,6].includes(i%7))continue;const q=b0+12*Math.floor(i/7)+wk[i%7]+1,j=ns.indexOf(q);X.fillStyle=j>=0?NC[j]:'#17181a';X.fillRect(44+(i+1)*ww-4,640,8,28);btnHot(44+(i+1)*ww-4,640,8,28,()=>tg(q));}
+ fr(346,Y,300,H2,'ORDER');lcd(354,430,186,34);T(tot()?sp(now()+1):'–',364,448,iF(20,1),PH,'left');T(tot()?'of '+sp(tot()):'',532,449,iF(12),DG,'right');key('−',544,430,45,34,false,()=>setNum(mdl(now()-1,tot())));key('+',592,430,46,34,false,()=>setNum(mdl(now()+1,tot())));
+ K('Idx',400,508,{w:58});K('Cha',484,508,{w:58});key('New',540,478,98,60,false,()=>{if(tot()>1)setNum((now()+1+Math.floor(rnd()*(tot()-1)))%tot());});
+ T('Walk',356,588,iF(11.5),IG,'left');WK.forEach((n,i)=>key(n,394+i*61.5,575,59,26,S.walk==i,()=>S.walk=i));T('Every',356,618,iF(11.5),IG,'left');EV.forEach((n,i)=>key(n,394+i*61.5,605,59,26,S.every==i,()=>S.every=i));
+ lcd(354,640,284,22);T(!tot()?'':S.walk?'next: '+unrank(numAt(chg()+1),ns.length).map(i=>names[i]).join(' '):'Hold: always this one',364,651.5,iF(12),OR,'left');T('Walk changes only the last '+mov()+' steps',496,675,iF(11.5),IG);
+ fr(656,Y,240,H2,'RHYTHM');['Rat','Gat','Res'].forEach((k,i)=>K(k,700+i*76,486));['Vel','Acc'].forEach((k,i)=>K(k,700+i*76,590));key('Sync',820,574,68,28,S.sync,()=>S.sync=!S.sync);key('Play',820,606,68,40,S.run,()=>S.run=!S.run);const L=Math.max(1,len()),cw=224/L,a=S.run?mdl(Math.floor(p),L):-1;for(let i=0;i<L;i++){const on=i<ns.length;cell(664+i*cw,664,cw-2,16,on?PH:IW,i==a?1:on?.4:.1);if(on&&!i)cell(664,660,cw-2,3,OL,cl(P.Acc/40,.1,1));}
+ fr(906,Y,258,H2,'OUTPUT');T('snapshots',914,440,iF(11.5),IG,'left');for(let i=0;i<16;i++){const x=914+(i%8)*30.4,y=450+(i>>3)*30,f=S.sn[i];key(i+1,x,y,28.5,28,S.snap==i,()=>{S.snap=i;if(f){P.Idx=f.Idx;P.Cha=f.Cha;S.walk=f.walk;S.every=f.every;}else{S.sn[i]={Idx:P.Idx,Cha:P.Cha,walk:S.walk,every:S.every};say('stored in '+(i+1));}});if(f&&S.snap!=i){X.fillStyle=PH;circ(x+23,y+6,2);X.fill();}}
+ lc('Channel '+S.ch,914,522,118,d=>S.ch=mdl(S.ch-1+d,16)+1);const o=ns.length&&at()>=0?unrank(now(),ns.length)[at()]:-1;lcd(1038,522,118,24);T(o<0?'–':names[o].replace(/↑/g,'')+(Math.floor(ns[o]/12)-2)+'   '+cl(Math.round(P.Vel)+(at()?0:Math.round(P.Acc)),1,127),1048,534.5,iF(12.5,1),o<0?DG:NC[o],'left');
+ key('Listen',914,554,118,30,S.listen,()=>S.listen=!S.listen);T('a simple tone, to',1040,563,iF(11),IG,'left');T('hear it without routing',1040,577,iF(11),IG,'left');
+ [['this melody  ›',914],['8 in a row  ›',1038]].forEach(([s,x],i)=>{rr(x,612,118,34,3);X.fillStyle='#0b0f0c';X.fill();X.lineWidth=1.3;X.setLineDash([4,3]);X.strokeStyle=PH;X.stroke();X.setLineDash([]);T(s,x+59,629.5,iF(12,1),PH);btnHot(x,612,118,34,()=>say(i?'MIDI clip, 8 melodies':'MIDI clip, this melody'));});T('drag out as MIDI clips',914,602,iF(11.5),IG,'left');T('notes go out as MIDI: put it before a synth',1035,670,iF(11.5),IG);}
+const view=(t,h,f)=>()=>{plate('PERMUTE','every order of the notes has a number');wide();head(t,h);if(notes().length)f();else T(S.src?'play some keys':'choose some notes',600,230,iF(16),DG);panel();};
+// 1: one row for each cycle, one thread for each note: the crossings are what Walk changes
+const drawBraid=view('braid chart','drag a bead to another step; click a row below to jump there',()=>{const n=notes().length,x=250,w=640,cw=w/n,y=112,rh=26,k0=cyc(),o=[],E=EV[S.every],q0=-1,names=nm();const cs=[...Array(11).keys()].map(i=>k0+q0+i);for(const c of cs)o.push(c<0?null:unrank(numAt(chg(c)),n));
+ const yr=i=>y+i*rh;cell(x+(n-mov())*cw,y-12,mov()*cw,10*rh+24,'#62c8ff',.06);T('step',x-14,98,iF(10.5),DG,'right');for(let i=0;i<n;i++){T(i+1,x+(i+.5)*cw,98,iF(10.5,1),i==at()?NW1:DG);X.fillStyle=g1;X.fillRect(x+(i+.5)*cw,y-10,1,10*rh+20);}
+ cell(60,yr(1)-13,1080,26,PH,.13);
+ for(let v=0;v<n;v++)for(let i=0;i<10;i++){if(!o[i]||!o[i+1])continue;const a=x+(o[i].indexOf(v)+.5)*cw,b=x+(o[i+1].indexOf(v)+.5)*cw;X.beginPath();X.moveTo(a,yr(i));X.bezierCurveTo(a,yr(i)+rh*.6,b,yr(i)+rh*.4,b,yr(i+1));X.lineCap='round';X.lineWidth=a==b?2.4:3.6;X.strokeStyle=al(NC[v],i<1?.3:a==b?.55:.95);X.stroke();}
+ o.forEach((r,i)=>{const c=cs[i],Y=yr(i),cur=i==1;T(c<0?'':cur?'now':'cycle '+(c+1),68,Y,iF(11.5,cur?1:0),cur?PH:DG,'left');if(!r)return;const num=numAt(chg(c));T('no. '+sp(num+1),226,Y,iF(11.5,1),cur?NW1:DG,'right');T(r.map(v=>names[v]).join(' '),914,Y,iF(12,cur?1:0),cur?NW1:DG,'left');const pr=o[i-1];if(pr){const m=r.filter((v,j)=>pr[j]!=v).length;T(m?m+' moved':'same',1132,Y,iF(11),m?OR:DG,'right');}
+  r.forEach((v,j)=>{const X0=x+(j+.5)*cw,A=cur&&j==at(),R=cur?10.5:3.4;circ(X0,Y,R);X.fillStyle=cur?NC[v]:al(NC[v],i<1?.4:.9);X.fill();if(A){circ(X0,Y,12.5);X.lineWidth=2;X.strokeStyle=NW1;X.stroke();}if(cur)T(names[v],X0,Y+.5,iF(names[v].length>2?9:11,1),GL);});
+  if(i>1)btnHot(60,Y-12.5,1080,25,()=>{setNum(num);say('Index moved to this order');});});
+ hot(x,yr(1)-13,w,26,{move:(a)=>{const s=cl(Math.floor((a-x)/cw),0,n-1);if(row<0)row=unrank(now(),n)[s];put(row,s);}});});
+
+// 2: the number taken apart: at every step one choice among the notes left, and what remains is opened below
+const drawTree=view('factor tree','click a note: it goes to that step. The number is the sum of the choices',()=>{const n=notes().length,x=150,w=560,rh=262/n,bh=Math.min(24,rh*.62),y=104,names=nm(),num=now(),o=unrank(num,n),left=[...Array(n).keys()],K_=mov();let q=num,sum=[];
+ T('step',84,96,iF(10.5),DG);T('orders left',724,96,iF(10.5),DG,'left');T('adds',858,96,iF(10.5),DG,'right');
+ for(let i=0;i<n;i++){const m=n-i,Y=y+i*rh,cw=w/m,v=o[i],j=left.indexOf(v),mv=i>=n-K_,A=i==at();if(A)cell(60,Y-3,804,bh+6,NW1,.12);T(i+1,84,Y+bh/2,iF(13,1),A?NW1:mv?OR:PH);T(mv?'moves':'fixed',114,Y+bh/2,iF(10),mv?OR:DG);
+  left.forEach((u,c)=>{const a=x+c*cw,s=c==j;cell(a+1,Y,cw-2,bh,NC[u],s?(A?1:.85):.13);T(names[u],a+cw/2,Y+bh/2+.5,iF(11.5,1),s?GL:al(NC[u],.8));btnHot(a,Y,cw,bh,()=>{const r=o.slice(),t=r.indexOf(u);r.splice(t,1);r.splice(i,0,u);setNum(rank(r));});});
+  if(i<n-1){const a=x+j*cw,yb=Y+bh,yc=Y+rh;X.beginPath();X.moveTo(a+1,yb);X.lineTo(a+cw-1,yb);X.lineTo(x+w,yc);X.lineTo(x,yc);X.closePath();X.fillStyle=al(NC[v],.16);X.fill();}
+  T(sp(F_[m-1]),724,Y+bh/2,iF(12),NW1,'left');const add=j*F_[m-1];T(add?'+ '+sp(add):'0',858,Y+bh/2,iF(12,1),add?OL:DG,'right');left.splice(j,1);}
+ T('sum + 1 = '+sp(num+1),858,372,iF(12,1),PH,'right');T('Walk opens only the steps marked moves',150,372,iF(10.5),DG,'left');
+ T('the melody, drag the notes',918,96,iF(10.5),DG,'left');melody(918,104,222,196);T('next',918,316,iF(10.5),DG,'left');const nx=unrank(numAt(chg()+1),n);nx.forEach((v,i)=>{const cw=222/n;cell(918+i*cw+1,324,cw-2,20,NC[v],o[i]==v?.25:.85);T(names[v],918+(i+.5)*cw,334.5,iF(10,1),o[i]==v?NC[v]:GL);});T(nx.filter((v,i)=>o[i]!=v).length+' notes will move',1140,360,iF(11),OR,'right');});
+
+// 3: every order is a point; the colour says what kind of melody it is
+const IN={0:[1,1],1:[1,1],2:[2,1],6:[3,2],24:[6,4],120:[12,10],720:[30,24]},MT=['Leaps','Turns','Ends'],MH=['blue: small steps   red: wide leaps','blue: long lines   red: zigzag','blue: ends low   red: ends high'];let pk='',PI=null,PV=null;
+const heat=u=>{const c=[[30,60,130],[60,160,200],[110,220,150],[240,200,80],[250,90,60]],a=cl(u,0,1)*3.999,i=Math.floor(a),f=a-i;return[0,1,2].map(j=>c[i][j]+(c[i+1][j]-c[i][j])*f);};
+const meas=(o,ns)=>{let l=0,t=0;for(let i=1;i<o.length;i++){l+=Math.abs(ns[o[i]]-ns[o[i-1]]);if(i>1&&(o[i]-o[i-1])*(o[i-1]-o[i-2])<0)t++;}return[l,t,ns[o[o.length-1]]];};
+const geo=n=>{const I=n>1?F_[n-2]:1,[iw,ih]=IN[I]||[1,1];return{cols:n,rows:Math.max(1,n-1),iw,ih,I};};
+function plane(ns){const k=ns.map(v=>v-ns[0]).join()+S.met;if(k==pk)return;pk=k;const n=ns.length,g=geo(n),T_=F_[n],v=new Float32Array(T_);let lo=1e9,hi=-1e9;for(let q=0;q<T_;q++){const m=meas(unrank(q,n),ns)[S.met];v[q]=m;lo=Math.min(lo,m);hi=Math.max(hi,m);}PV={v,lo,hi};PI=document.createElement('canvas');PI.width=g.cols*g.iw;PI.height=g.rows*g.ih;const c=PI.getContext('2d'),d=c.createImageData(PI.width,PI.height);for(let q=0;q<T_;q++){const[a,b]=pt(q,n),i=(b*PI.width+a)*4,h=heat(hi>lo?(v[q]-lo)/(hi-lo):.5);d.data[i]=h[0];d.data[i+1]=h[1];d.data[i+2]=h[2];d.data[i+3]=255;}c.putImageData(d,0,0);}
+const pt=(q,n)=>{const g=geo(n),f=n>1?F_[n-1]:1,a=Math.floor(q/f),r=q%f,b=Math.floor(r/g.I),i=r%g.I;return[a*g.iw+i%g.iw,b*g.ih+Math.floor(i/g.iw)];};
+const drawPlane=view('order plane','each point is a melody: click or drag to choose it',()=>{const ns=notes(),n=ns.length,g=geo(n),names=nm(),x=92,y=112,w=600,h=252;plane(ns);const cw=w/PI.width,ch=h/PI.height;X.imageSmoothingEnabled=false;X.globalAlpha=.85;X.drawImage(PI,x,y,w,h);X.globalAlpha=1;
+ for(let i=0;i<=g.cols;i++){X.fillStyle=GL;X.fillRect(x+i*w/g.cols-1,y,2,h);if(i<g.cols)T(names[i],x+(i+.5)*w/g.cols,102,iF(11.5,1),NC[i]);}for(let i=1;i<g.rows;i++){X.fillStyle=al(GL,.8);X.fillRect(x,y+i*h/g.rows-.5,w,1);}T('first',84,102,iF(10.5),DG,'right');X.save();X.translate(72,y+h/2);X.rotate(-Math.PI/2);T('second note',0,0,iF(10.5),DG);X.restore();
+ const C=q=>{const[a,b]=pt(q,n);return[x+(a+.5)*cw,y+(b+.5)*ch];},Kf=F_[mov()],b0=Math.floor(now()/Kf)*Kf;if(mov()==n-1){const a=Math.floor(b0/F_[n-1]);box(x+a*w/g.cols+1,y,w/g.cols-2,h,NW1);}else if(mov()==n-2){const[a,b]=pt(b0,n);box(x+a*cw,y+b*ch,w/g.cols,h/g.rows,NW1);}
+ const k=chg();X.beginPath();for(let i=0;i<=8;i++)X.lineTo(...C(numAt(k+i)));X.lineWidth=1.4;X.strokeStyle=al(NW1,.75);X.stroke();for(let i=8;i>0;i--){const[a,b]=C(numAt(k+i));circ(a,b,3.2);X.fillStyle=al(NW1,1-i*.09);X.fill();X.lineWidth=1;X.strokeStyle=GL;X.stroke();}{const[a,b]=C(now());circ(a,b,7);X.lineWidth=4;X.strokeStyle=GL;X.stroke();X.lineWidth=2.2;X.strokeStyle=NW1;X.stroke();}
+ hot(x,y,w,h,{move:(a,b)=>{const c=cl(Math.floor((a-x)/cw),0,PI.width-1),r=cl(Math.floor((b-y)/ch),0,PI.height-1),A=Math.floor(c/g.iw),B=Math.floor(r/g.ih);setNum(A*(n>1?F_[n-1]:1)+B*g.I+(r%g.ih)*g.iw+c%g.iw);}});
+ T('white line: the next 8 melodies of Walk',x,374,iF(10.5),DG,'left');
+ MT.forEach((s,i)=>tab(s,716+i*58,92,56,S.met==i,()=>S.met=i));T(MH[S.met],900,101,iF(10.5),DG,'left');const m=meas(unrank(now(),n),ns);['leaps '+m[0]+' st','turns '+m[1],'ends on '+names[unrank(now(),n)[n-1]]].forEach((s,i)=>T(s,716+i*100,128,iF(12,1),i==S.met?NW1:DG,'left'));
+ for(let i=0;i<200;i++){const c=heat(i/200);X.fillStyle=`rgb(${c.map(Math.round)})`;X.fillRect(1016+i*.62,122,1,9);}if(PV.hi>PV.lo){X.fillStyle=NW1;X.fillRect(1015+124*(PV.v[now()]-PV.lo)/(PV.hi-PV.lo),118,2,17);}
+ melody(748,146,392,218);T('the melody, drag the notes',748,374,iF(10.5),DG,'left');});
+
+
+const VIEWS=[['1 · Braid Chart',drawBraid],['2 · Factor Tree',drawTree],['3 · Order Plane',drawPlane]];
+let cur=+(location.hash.match(/#(\d)/)||[0,1])[1]-1;
+const bar=document.getElementById('bar');VIEWS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{cur=i;[...bar.children].forEach((e,j)=>e.className=j==i?'on':'');};if(i==cur)b.className='on';bar.append(b);});
+function frame(){X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,W,H);HOT=[];X.save();VIEWS[cur][1]();X.restore();}
+let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
+const find=(x,y)=>[...HOT].reverse().find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);
+cv.onpointerdown=e=>{const[x,y]=pos(e),h=find(x,y);if(!h)return;cv.setPointerCapture(e.pointerId);if(h.fn)h.fn(x,y);else drag={...h,y0:y,v0:h.knob?P[h.knob]:0};if(h.move)h.move(x,y);};
+cv.onpointermove=e=>{const[x,y]=pos(e);if(!drag){cv.style.cursor=find(x,y)?'pointer':'default';return;}if(drag.move)drag.move(x,y);else{const d=DEF[drag.knob];P[drag.knob]=cl(drag.v0+(drag.y0-y)/180*(d[1]-d[0]),d[0],d[1]);}};
+cv.onpointerup=()=>drag=null;cv.ondblclick=e=>{const h=find(...pos(e));if(h&&h.knob)P[h.knob]=DEF[h.knob][2];};
+for(let i=0;i<(+(hs.match(/@(\d+)/)||[0,10])[1]);i++)step(1/60);
+if(shot)frame();else{let l=0;requestAnimationFrame(function f(n){step(Math.min(.05,(n-l)/1000));l=n;frame();requestAnimationFrame(f);});}
+</script></body></html>

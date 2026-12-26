@@ -1,14 +1,18 @@
 # Un plug-in per cartella, in VST3 e CLAP
 function(cex_plugin TARGET NAME CODE SYNTH)
-    cmake_parse_arguments(A "MIDI" "" "SOURCES;CLAP_FEATURES;VST3_CATEGORIES" ${ARGN})
+    cmake_parse_arguments(A "MIDI;MIDI_OUT" "" "SOURCES;CLAP_FEATURES;VST3_CATEGORIES" ${ARGN})
     set(MIDI_IN ${SYNTH})
     if(A_MIDI)            # effetto che riceve anche note
         set(MIDI_IN TRUE)
     endif()
+    set(MIDI_OUTPUT FALSE)
+    if(A_MIDI_OUT)        # manda note alla DAW
+        set(MIDI_OUTPUT TRUE)
+    endif()
     juce_add_plugin(${TARGET}
         COMPANY_NAME "Cex" PLUGIN_MANUFACTURER_CODE Cexx PLUGIN_CODE ${CODE}
         BUNDLE_ID "it.cex.${TARGET}" PRODUCT_NAME "${NAME}" FORMATS VST3 VERSION 1.0.0
-        VST3_CATEGORIES ${A_VST3_CATEGORIES} IS_SYNTH ${SYNTH} NEEDS_MIDI_INPUT ${MIDI_IN} NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
+        VST3_CATEGORIES ${A_VST3_CATEGORIES} IS_SYNTH ${SYNTH} NEEDS_MIDI_INPUT ${MIDI_IN} NEEDS_MIDI_OUTPUT ${MIDI_OUTPUT} IS_MIDI_EFFECT FALSE
         COPY_PLUGIN_AFTER_BUILD FALSE)
     if(SYNTH)             # il pannello delle modulazioni
         list(APPEND A_SOURCES common/ModPanel.cpp)
@@ -144,3 +148,6 @@ cex_plugin(CexOrbitDrum "Cex OrbitDrum" CxOd TRUE
 cex_plugin(CexAmenBreak "Cex AmenBreak" CxAb TRUE
     SOURCES amenbreak/Processor.cpp amenbreak/Editor.cpp
     CLAP_FEATURES instrument drum-machine stereo VST3_CATEGORIES Instrument Drum)
+cex_plugin(CexPermute "Cex Permute" CxPt TRUE MIDI_OUT
+    SOURCES permute/Processor.cpp permute/Editor.cpp
+    CLAP_FEATURES note-effect instrument VST3_CATEGORIES Instrument Generator)
