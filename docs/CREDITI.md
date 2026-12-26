@@ -41,6 +41,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/randomseq/Patterns.h`, `Player.h` | codice nostro (`cex_midi_RandomSeq`); idee dei ritmi dal libro di Hollos, *Creating Rhythms* | AGPLv3, come il progetto |
 | `dsp/drummap/Map.h` | mappa e interpolazione di `grids`, [pichenettes/eurorack](https://github.com/pichenettes/eurorack), Copyright 2011-2012 Emilie Gillet | GNU GPL v3 o successiva; versione modificata nel 2026 |
 | `dsp/drummap/Pattern.h`, `Player.h` | codice nostro (`cex_midi_DrumMap`) | AGPLv3, come il progetto |
+| `dsp/conductor/*` | codice nostro (`cex_midi_Conductor`, `cex_midi_Part`). L'idea viene da AMBIENTWS: nessun codice letto o usato | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |

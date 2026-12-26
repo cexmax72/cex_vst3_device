@@ -48,3 +48,4 @@ cex_plugin_test(amenbreak_test "Cex AmenBreak" amenbreak_test.cpp ../plugins/ame
 cex_plugin_test(permute_test "Cex Permute" permute_test.cpp ../plugins/permute/Processor.cpp ../plugins/permute/Editor.cpp)
 cex_plugin_test(randomseq_test "Cex RandomSeq" randomseq_test.cpp ../plugins/randomseq/Processor.cpp ../plugins/randomseq/Editor.cpp)
 cex_plugin_test(drummap_test "Cex DrumMap" drummap_test.cpp ../plugins/drummap/Processor.cpp ../plugins/drummap/Editor.cpp)
+cex_plugin_test(conductor_test "Cex Conductor" conductor_test.cpp ../plugins/conductor/Processor.cpp ../plugins/conductor/Editor.cpp)
