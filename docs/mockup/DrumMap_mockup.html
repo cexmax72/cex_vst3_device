@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cex DrumMap - three technical interface ideas</title>
+<style>
+html,body{margin:0;background:#17171a;color:#cfcfd4;font:14px "Segoe UI",sans-serif}
+#bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px}
+#bar button{font:inherit;color:inherit;background:#26262b;border:1px solid #3a3a42;border-radius:6px;padding:7px 16px;cursor:pointer}
+#bar button.on{background:#e8e8ea;color:#17171a}
+canvas{display:block;margin:0 auto;touch-action:none}
+body.shot #bar{display:none}
+</style></head><body>
+<div id="bar"></div><canvas id="c"></canvas>
+<script>
+// Mockup only: the sound is simulated on screen, no sound is produced.
+const W=1200,H=720,TAU=Math.PI*2,cv=document.getElementById('c'),X=cv.getContext('2d');
+const shot=location.hash.includes('shot');if(shot)document.body.classList.add('shot');
+const DPR=Math.max(2,window.devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
+let sd=7;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;},rs=()=>rnd()*2-1;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
+
+// ---- helpers and controls
+let HOT=[];
+const hot=(x,y,w,h,o)=>HOT.push({x,y,w,h,...o});
+const knobHot=(k,x,y,r)=>hot(x-r,y-r,2*r,2*r,{knob:k});
+const btnHot=(x,y,w,h,fn)=>hot(x,y,w,h,{fn});
+function T(s,x,y,f,c,al='center',ls=0){X.font=f;X.fillStyle=c;X.textAlign=al;X.textBaseline='middle';X.letterSpacing=ls+'px';X.fillText(s,x,y);X.letterSpacing='0px';}
+const circ=(x,y,r)=>{X.beginPath();X.arc(x,y,Math.max(0,r),0,TAU);};
+const rr=(x,y,w,h,r)=>{X.beginPath();X.roundRect(x,y,w,h,r);};
+const lin=(x0,y0,x1,y1,...s)=>{const g=X.createLinearGradient(x0,y0,x1,y1);s.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+const rad=(x,y,r0,r1,...s)=>{const g=X.createRadialGradient(x,y,r0,x,y,r1);s.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+const A0=.75*Math.PI,AR=1.5*Math.PI;
+
+// ---- the parts of the Cex Filter panel, shared by the three plug-ins
+const iF=(s,b)=>(b?'600 ':'400 ')+s+'px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';const IW='#e9e6da',IG='#a9a798',PH='#7dffb0',DG='#6fae8c',GL='#07130d',OL='#ffb347',OR='#62c8ff',NW='#eafff2',g1='rgba(125,255,176,.09)',g2='rgba(125,255,176,.26)';
+const pol=(x,y,r,a)=>[x+Math.cos(a)*r,y+Math.sin(a)*r];
+function dial(k,x,y,r,o={}){const v=N(k),a=A0+AR*v;X.save();if(off(k))X.globalAlpha=.4;X.strokeStyle=IW;X.lineCap='butt';const tick=(u,l,w)=>{const q=A0+AR*u;X.lineWidth=w;X.beginPath();X.moveTo(...pol(x,y,r+5,q));X.lineTo(...pol(x,y,r+5+l,q));X.stroke();};
+ if(o.marks){for(const[u,l,s]of o.marks){tick(u,l?11:5,l?2:1);if(l)T(l,...pol(x,y,r+26,A0+AR*u),iF(12),IW);}}else for(let i=0;i<=20;i++)tick(i/20,i%5?4:8,i%5?1:1.6);
+ for(const[u,c]of o.dots||[]){circ(...pol(x,y,r+2,A0+AR*cl(u,0,1)),3.4);X.fillStyle=c;X.fill();}
+ X.shadowColor='rgba(0,0,0,.65)';X.shadowBlur=9;X.shadowOffsetY=5;circ(x,y,r);X.fillStyle='#17181a';X.fill();X.shadowBlur=0;X.shadowOffsetY=0;X.beginPath();for(let i=0;i<60;i++)X.lineTo(...pol(x,y,r*(i%2?1:.955),i*TAU/60+a));X.closePath();X.fillStyle=lin(x,y-r,x,y+r,[0,'#4b4d50'],[1,'#1b1c1e']);X.fill();circ(x,y,r*.72);X.fillStyle=lin(x-r,y-r,x+r,y+r,[0,'#d8d8d4'],[.5,'#9c9c98'],[1,'#6e6e6a']);X.fill();
+ X.lineWidth=3;X.strokeStyle='#17181a';X.beginPath();X.moveTo(...pol(x,y,r*.2,a));X.lineTo(...pol(x,y,r*.72,a));X.stroke();X.strokeStyle=IW;X.beginPath();X.moveTo(...pol(x,y,r*.74,a));X.lineTo(...pol(x,y,r*.97,a));X.stroke();
+ T((o.name||LB(k)).toUpperCase(),x,y+r+22,iF(o.fs||12,1),IW,'center',o.fs?.3:.8);const w=o.w||74;rr(x-w/2,y+r+32,w,18,2);X.fillStyle='#0b0f0c';X.fill();T(F(k),x,y+r+41.5,iF(12.5),PH);if(o.role)T(o.role,x,y+r+60,iF(12),IG);X.restore();knobHot(k,x,y,r+3);}
+function key(s,x,y,w,h,on,fn,dim){X.save();if(dim)X.globalAlpha=.4;rr(x,y,w,h,3);X.fillStyle='#141516';X.fill();rr(x+2,y+(on?3:1),w-4,h-5,2);X.fillStyle=on?lin(0,y,0,y+h,[0,'#c9c6ba'],[1,'#e9e6da']):lin(0,y,0,y+h,[0,'#5b5d60'],[1,'#3b3d40']);X.fill();T(s,x+w/2+(on&&w>50?3:0),y+h/2+(on?1:-1),iF(w<50?11.5:12.5,1),on?'#17181a':IW);if(on&&(w>50||w>22&&String(s).length<3)){circ(x+7,y+8,2.5);X.fillStyle='#ff7a2a';X.fill();}X.restore();btnHot(x,y,w,h,fn);}
+const fr=(x,y,w,h,s)=>{X.lineWidth=1.3;X.strokeStyle='rgba(233,230,218,.55)';rr(x,y,w,h,5);X.stroke();X.font=iF(12.5,1);X.letterSpacing='1.5px';const q=X.measureText(s).width+14;X.letterSpacing='0px';X.fillStyle=y<100?'#3e4246':'#363a3e';X.fillRect(x+14,y-8,q,16);T(s,x+21,y+.5,iF(12.5,1),IW,'left',1.5);};
+const lcd=(x,y,w,h)=>{rr(x,y,w,h,4);X.fillStyle=GL;X.fill();};
+function plate(name,sub){X.fillStyle=lin(0,0,0,H,[0,'#3f4347'],[1,'#303337']);X.fillRect(0,0,W,H);for(let i=0;i<180;i++){X.fillStyle=`rgba(255,255,255,${.008+.008*Math.sin(i*5.7)})`;X.fillRect(0,i*4,W,1);}
+ for(const[x,y]of[[16,16],[1184,16],[16,704],[1184,704]]){circ(x,y,7);X.fillStyle='#8d8f90';X.fill();X.lineWidth=2;X.strokeStyle='#3a3c3e';X.beginPath();X.moveTo(x-4,y-3);X.lineTo(x+4,y+3);X.stroke();}
+ T('CEX',40,34,iF(15,1),IW,'left',2);T(name,82,34,iF(15),IW,'left',2);X.font=iF(15);X.letterSpacing='2px';const w=X.measureText(name).width;X.letterSpacing='0px';T(sub,100+w,34,iF(13),IG,'left');}
+const bezel=(h)=>{rr(36,54,640,h,14);X.fillStyle='#1a1b1d';X.fill();rr(48,66,616,h-24,8);X.fillStyle=GL;X.fill();};
+function meter(s,x,y,v,gr){T(s,x,y+5,iF(11),IW,'left');for(let i=0;i<28;i++){const d=-48+i*54/28;X.fillStyle=gr?(i<v/24*28?'#ff7a2a':'#1f2123'):20*Math.log10(Math.max(v,1e-3))>d?(d>0?'#ff5a3a':d>-9?'#ffc23a':'#5fe08e'):'#1f2123';X.fillRect(x+28+i*7.2,y,5.4,9);}}
+const snaps=(x,y)=>{for(let i=0;i<8;i++)key(i+1,x+i*30,y,28,28,i==S.snap,()=>S.snap=i);};
+const node=(x,y)=>{circ(x,y,9);X.fillStyle=GL;X.fill();X.lineWidth=2.5;X.strokeStyle=NW;X.stroke();circ(x,y,3);X.fillStyle=NW;X.fill();};
+const dash=(a,b,c,d,col,al=.4)=>{X.save();X.globalAlpha=al;X.setLineDash([2,4]);X.lineWidth=1;X.strokeStyle=col;X.beginPath();X.moveTo(a,b);X.lineTo(c,d);X.stroke();X.restore();};
+// rhythm map: node tables of Grids, (c) 2011 Emilie Gillet, GPL 3
+const ND=Uint8Array.from(atob("/wAAAAAAkQAAAAAA2gAAAEgAJAC2AAAAbQAAAEgAAAAkAG0AAAAIAP8AAAAAAEgAAAC2AAAAJADaAAAAkQAAAKoAcQD/ADgAqgCNAMYAOACqAHEA4gAcAKoAcQDGAFUA5QAZAGYAGQDMABkATAAIAP8ACAAzABkAsgAZAJkAfwAcAMYAOAA4AOIAHACNABwAHACqABwAHAD/AHEAVQBVAJ8AnwD/AD8AnwCfAL8AHwCfAH8A/wAfAJ8AfwDfAF8A/wAAAH8AAAAAAGYAAADlAAAAsgDMAAAATAAzAJkAGQAAAH8AAAAAAP8AvwAfAD8AAABfAAAAAADfAAAAHwCfAP8AVQCUAFUAfwBVAGoAPwDUAKoAvwCqAFUAKgDpABUA/wDUAD8AAABqAJQAVQB/AL8AFQDpAAAAFQCqAAAAKgAAAAAAjQBxAP8AxgAAADgAAABVADgAHADiABwAqgA4AP8A5wD/ANAAiwBcAHMAXAC5AEUALgAuAKIAFwDQAC4A/wAfAD8APwB/AF8AvwA/AN8AHwCfAD8AHwA/AF8AHwAIAAAAXwA/AP8AAAB/AAAACAAAAJ8APwD/AN8AvwAfAEwAGQD/AH8AmQAzAMwAZgBMADMA5QB/AJkAMwCyAGYA/wAzABkATAAAAAAAZgAAAMwA5QAAALIAAACZAH8ACACyAH8AmQDMAP8AAAAZAEwAZgAzAAAAAADlABkAGQDMALIAZgD/AEwAfwBMAOUATACZAGYA/wAZAH8AMwDMADMA/wAAAN8AAAAfAAgAfwAAAF8AAACfAAAAXwA/AL8AAAAzAMwAAABmAP8AfwAIALIAGQDlAAAATADMAJkAMwAZAP8A4gD/AP8AxgAcAI0AOACqADgAVQAcAKoAHABxADgA3wAAAD8AAABfAAAA3wAfAP8AAACfAAAAfwAfAL8AHwAAAAAAbQAAANoAAAC2AEgACAAkAJEAJAD/AAgAtgBIAP8ASADaACQA2gAAAJEAAAD/ACQAtgAkALYAAABtAAAA/wAAANoAAAAkAAAA2gAAALYAbQD/AAAAAAAAAJEASACfAAAAHwB/AP8AHwAAAF8ACAAAAL8AHwD/AB8A3wA/AP8AHwA/AB8AXwAfAD8AfwCfAB8APwAfAN8A3wC/AL8A4gAcABwAjQAIAAgA/wAIAHEAHADGAFUAOADGAKoAHAAIAF8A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"),c=>c.charCodeAt(0));
+const pc=v=>Math.round(v*100)+'%',ns=v=>''+Math.round(v),NT=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],nn=p=>NT[Math.round(p)%12]+(Math.floor(Math.round(p)/12)-2);
+const PN=['BD','SD','HH'],PL=['kick','snare','hat'],VC=['#62c8ff','#e6d84e','#ff8a72'],NW1='#eafff2',MD=['Map','Euclid','Sieve'],DVN=['1/32','1/16','1/8'],REP=['Off','1','2','4'],WH=['∪','∩'];
+const DEF={X:[0,1,.5,pc],Y:[0,1,.5,pc],Cha:[0,1,0,pc],Rat:[30,300,120,v=>Math.round(v)+' BPM'],Swi:[0,1,0,pc],Vel:[1,127,90,ns],Acc:[1,127,127,ns],Dri:[0,1,.4,pc],Dro:[0,1,.5,pc],Gho:[0,1,.5,pc],Lat:[0,1,.5,pc],Rol:[0,1,.3,pc]},NAME={X:'Map X',Y:'Map Y',Cha:'Chaos',Rat:'Rate',Swi:'Swing',Vel:'Velocity',Acc:'Accent',Dri:'Drift',Dro:'Drop',Gho:'Ghost',Lat:'Late',Rol:'Roll'};
+const sg=v=>(v>=.5?'+':'')+Math.round(v).toString().replace('-','−').replace('−0','0');[[.5,16,36,3,0,8,6],[.5,12,38,8,4,16,15],[.5,8,42,2,0,3,1]].forEach((d,i)=>{DEF['D'+i]=[0,1,d[0],pc];NAME['D'+i]=PN[i];DEF['L'+i]=[1,32,d[1],ns];DEF['R'+i]=[-16,16,0,sg];DEF['N'+i]=[0,127,d[2],nn];DEF['M1'+i]=[1,16,d[3],ns];DEF['S1'+i]=[0,15,d[4],ns];DEF['M2'+i]=[1,16,d[5],ns];DEF['S2'+i]=[0,15,d[6],ns];});
+const LB=k=>k[0]=='D'&&k.length==2&&S.mode==1?PN[+k[1]]:NAME[k]||k,P={};for(const k in DEF)P[k]=DEF[k][2];const N=k=>(P[k]-DEF[k][0])/(DEF[k][1]-DEF[k][0]),F=k=>DEF[k][3](P[k]);
+const hs=location.hash,S={mode:0,sync:1,div:0,on:[1,1,1],acc:1,op:[0,0,1],dr:[0,1,1],rep:1,take:7,org:0,run:true,snap:0,sn:Array(16).fill(null),ch:1,listen:0,say:'',sayT:0,clip:4};
+if(hs.includes('eucl')){S.mode=1;P.D0=.32;P.D1=.42;P.D2=.65;P.L0=16;P.R1=3;}if(hs.includes('sieve')){S.mode=2;P.L0=16;P.L1=16;P.L2=12;P.D2=.7;}if(hs.includes('chaos')){P.X=.28;P.Y=.71;P.Cha=.55;P.D0=.62;P.D2=.7;S.rep=0;P.Dri=.7;}
+const mdl=(a,n)=>((a%n)+n)%n,say=s=>{S.say=s;S.sayT=2;},off=k=>['X','Y','Cha'].includes(k)?S.mode!=0:k=='Rat'?!!S.sync:/^[LR]\d$/.test(k)?S.mode==0:/^[MS]\d\d$/.test(k)?S.mode!=2:false;
+// ---- the rhythm map: tables and interpolation from Grids, (c) 2011 Emilie Gillet, GPL 3
+const DM=[[10,8,0,9,11],[15,7,13,12,6],[18,14,4,5,3],[23,16,21,1,2],[24,19,17,20,22]],m8=(a,b,k)=>(b*k+a*(255-k))>>8;
+const level=(s,p,x,y)=>{const i=x>>6,j=y>>6,o=p*32+s,q=(a,b)=>ND[DM[a][b]*96+o],u=(x<<2)&255,v=(y<<2)&255;return m8(m8(q(i,j),q(i+1,j),u),m8(q(i,j+1),q(i+1,j+1),u),v);};
+const u8=v=>Math.floor(cl(v,0,1)*255);
+const hash=(at,p,k)=>{let h=(Math.imul(S.take+1,0x9E3779B1)^Math.imul(at+1,0x85EBCA6B)^Math.imul(p*16+k+1,0xC2B2AE35))>>>0;h=Math.imul(h^(h>>>15),0x2C1B3C6D);h=Math.imul(h^(h>>>12),0x297A2D39);return((h^(h>>>15))>>>0)/4294967296;};
+const whereAt=k=>{const b=[0,1,2,4][S.rep];return b?mdl(k,b*32):k+7777;};
+const push=(p,k)=>Math.floor(hash(whereAt(k-mdl(k,32)),p,9)*256)*(u8(P.Cha)>>2)>>8;      // Chaos: once per bar and part
+const lev=(p,k)=>Math.min(255,level(mdl(k,32),p,u8(P.X),u8(P.Y))+push(p,k));
+const euc={};function euclid(k,n){const c=k*100+n;if(euc[c])return euc[c];let a=[],b=[];for(let i=0;i<n;i++)(i<k?a:b).push([i<k?1:0]);while(a.length&&b.length){const m=Math.min(a.length,b.length),q=[];for(let i=0;i<m;i++)q.push(a[i].concat(b[i]));b=a.length>m?a.slice(m):b.slice(m);a=q;}return euc[c]=[].concat(...a,...b);}
+const LEN=p=>Math.round(P['L'+p]),ehits=(p,n=LEN(p))=>Math.round((Math.floor(Math.round(P['D'+p]*n)/n*255)>>3)*n/31);
+const inG=(p,g,s)=>mdl(s-Math.round(P['S'+g+p]),Math.round(P['M'+g+p]))==0,sieve=(p,s)=>S.op[p]?inG(p,1,s)&&inG(p,2,s):inG(p,1,s)||inG(p,2,s),rank=(p,s)=>((s+1)*.6180339887+p*.37)%1,slev=(p,s)=>sieve(p,s)?1-rank(p,s)/2:(1-rank(p,s))/2;
+// the rhythm as written, at one position of its cycle: 0 nothing, 1 hit, 2 accent
+function cyc(p,s){if(S.mode==1)return euclid(ehits(p),LEN(p))[s]?s==0?2:1:0;if(slev(p,s)<=1-P['D'+p])return 0;if(!sieve(p,s))return 1;if(!S.op[p])return inG(p,1,s)&&inG(p,2,s)?2:1;for(let i=0;i<s;i++)if(sieve(p,i))return 1;return 2;}
+const posOf=(p,k)=>mdl((k>>1)-Math.round(P['R'+p]),LEN(p));
+function written(p,k){if(k<0)return 0;if(S.mode==0){const v=lev(p,k);return v>255-u8(P['D'+p])?v>192?2:1:0;}return k%2?0:cyc(p,posOf(p,k));}
+// what is played there: kind 0 as written, 1 dropped, 2 ghost, 3 late, 4 roll
+function play(p,k){const w=written(p,k),a=w==2&&S.acc?1:0,v=a?P.Acc:P.Vel,d=P.Dri*S.dr[p],at=whereAt(k);if(!w){if(d&&k%2==0&&k>=0&&hash(at,p,5)<d*P.Gho*.4)return{kind:2,vel:P.Vel*(.3+.2*hash(at,p,6)),a:0,t:0};return null;}
+ if(d){if(hash(at,p,0)<d*P.Dro*(a?.5:1))return{kind:1,vel:v,a,t:0};if(hash(at,p,1)<d*P.Rol*.4)return{kind:4,vel:v,a,t:0,n:2+Math.floor(hash(at,p,2)*3)};if(hash(at,p,3)<d*P.Lat)return{kind:3,vel:v,a,t:.2+.8*hash(at,p,4)};}return{kind:0,vel:v,a,t:0};}
+const DB=[.125,.25,.5],BPM=112,sps=()=>S.sync?DB[S.div]*60/BPM:.125*60/P.Rat;let tp=0;const K0=()=>Math.floor(tp)-S.org,BAR=()=>Math.floor(K0()/32);
+function step(dt){S.sayT=Math.max(0,S.sayT-dt);if(S.run)tp+=dt/sps();}if(shot)tp=64+19.4;if(shot)S.run=true;
+const random=()=>{for(const k in P)P[k]=DEF[k][0]+rnd()*.99*(DEF[k][1]-DEF[k][0]);S.take=Math.floor(rnd()*999);};
+// ---- pieces common to the three ideas
+const al=(c,a)=>c+Math.round(cl(a,0,1)*255).toString(16).padStart(2,'0'),box=(x,y,w,h,c=g2)=>{X.lineWidth=1;X.strokeStyle=c;X.strokeRect(x+.5,y+.5,w-1,h-1);},cell=(x,y,w,h,c,a=1)=>{X.fillStyle=al(c,a);X.fillRect(x,y,w,h);};
+const wide=()=>{rr(36,54,1128,342,14);X.fillStyle='#1a1b1d';X.fill();rr(48,66,1104,318,8);X.fillStyle=GL;X.fill();};
+const info=()=>S.mode==0?`Map  ${u8(P.X)} · ${u8(P.Y)}`:S.mode==1?'Euclid  '+[0,1,2].map(p=>ehits(p)+' in '+LEN(p)).join('   '):'Sieve  '+[0,1,2].map(p=>`${ns(P['M1'+p])}·${ns(P['S1'+p])} ${WH[S.op[p]]} ${ns(P['M2'+p])}·${ns(P['S2'+p])}`).join('   ');
+function head(t,h){T(t,60,81,iF(14,1),PH,'left');T(h,190,81,iF(11.5),DG,'left');T(S.sayT>0?S.say:info(),1140,81,iF(12,1),S.sayT>0?OL:PH,'right');}
+// one hit in a lane: height = velocity
+function mark(e,p,x,y,w,h,A){const c=VC[p],q=x+e.t*w,H1=Math.max(3,h*e.vel/127),Y=y+h-H1,w1=Math.max(2,w-2);if(!S.on[p])A*=.2;if(e.kind==1){X.lineWidth=1.2;X.strokeStyle=al(c,.75*A);X.strokeRect(q+1.5,Y+.5,w1-1,H1-1);return;}if(e.kind==4){const g=2*w/e.n;for(let i=0;i<e.n;i++){const z=H1*(1-.5*i/(e.n-1));cell(q+1+i*g,y+h-z,Math.max(2,g-2),z,c,A);}return;}cell(q+1,Y,w1,H1,c,e.kind==2?.5*A:A);if(e.kind==3)cell(x+1,y+h-2,Math.max(2,q-x),2,NW1,.8*A);if(e.a&&e.kind==0||e.a&&e.kind==3)cell(q+1,Y,w1,2.5,NW1,A);}
+const legend=(x,y)=>[['accent',(a,b)=>{cell(a,b-5,8,10,PH);cell(a,b-5,8,2.5,NW1);}],['dropped',(a,b)=>{X.lineWidth=1.2;X.strokeStyle=PH;X.strokeRect(a+.5,b-4.5,7,9);}],['ghost',(a,b)=>cell(a,b+1,8,4,PH,.5)],['late',(a,b)=>{cell(a,b+3,5,2,NW1,.8);cell(a+5,b-5,6,10,PH);}],['roll',(a,b)=>[0,1,2].forEach(i=>cell(a+i*4,b-5+i*1.5,3,10-i*1.5,PH))]].reduce((a,[s,f],i)=>{f(a,y);T(s,a+16,y,iF(10.5),DG,'left');return a+[66,72,58,50,0][i];},x);
+const Kn=(k,x,y,o={})=>dial(k,x,y,15,{fs:10.5,w:50,...o});
+const num=(k,x,y,w=44)=>{X.save();if(off(k))X.globalAlpha=.4;lcd(x,y,w,22);T(F(k),x+w/2,y+11.5,iF(12,1),PH);X.restore();hot(x,y,w,22,{knob:k});};
+const lc=(s,x,y,w,fn,dim)=>{X.save();if(dim)X.globalAlpha=.4;lcd(x,y,w,24);T(s,x+22,y+12.5,iF(12.5,1),PH,'left');T('‹',x+11,y+11.5,iF(15,1),PH);T('›',x+w-11,y+11.5,iF(15,1),PH);X.restore();btnHot(x,y,24,24,()=>fn(-1));btnHot(x+24,y,w-24,24,()=>fn(1));};
+const SW=['mode','rep','take'],store=()=>({p:{...P},s:Object.fromEntries(SW.map(k=>[k,S[k]])),op:S.op.slice(),dr:S.dr.slice(),on:S.on.slice()}),recall=f=>{Object.assign(P,f.p);Object.assign(S,f.s);S.op=f.op.slice();S.dr=f.dr.slice();S.on=f.on.slice();};S.sn[0]=store();
+{const a=store();a.s={...a.s,mode:1};a.p={...a.p,D0:.32,L1:16,D1:.25};S.sn[1]=a;const b=store();b.s={...b.s,mode:2};S.sn[2]=b;}
+const newTake=()=>{S.take=(S.take+1+Math.floor(rnd()*240))%250+1;say('take '+S.take);};
+function panel(){const Y=414,H2=280;
+ fr(36,Y,262,H2,'PATTERN');MD.forEach((s,i)=>key(s,44+i*83,429,80,26,S.mode==i,()=>S.mode=i));['X','Y','Cha'].forEach((k,i)=>Kn(k,84+i*83,494));
+ const sv=S.mode==2;T(S.mode==0?'X and Y choose the rhythm, Chaos varies it':S.mode==1?'hits spread evenly over Length':'every n steps · from step s',167,583,iF(11.5),IG);
+ [0,1,2].forEach(p=>{const y=600+p*30;T(PN[p],46,y+11,iF(12,1),sv?VC[p]:IG,'left');num('M1'+p,72,y,40);num('S1'+p,115,y,40);key(WH[S.op[p]],160,y,38,23,0,()=>S.op[p]=1-S.op[p],!sv);num('M2'+p,204,y,40);num('S2'+p,247,y,40);});
+ fr(308,Y,236,H2,'PARTS');[0,1,2].forEach(p=>{const x=384+p*60;key(PN[p],x-26,429,52,26,S.on[p],()=>S.on[p]=1-S.on[p]);X.fillStyle=VC[p];X.fillRect(x-21,457,42,2.5);Kn('D'+p,x,494);num('L'+p,x-24,600,48);num('R'+p,x-24,630,48);num('N'+p,x-24,660,48);});T(S.mode==1?'Fill':'Density',318,494,iF(11.5),IG,'left');[['Length',611],['Rotate',641],['Note',671]].forEach(([s,y],i)=>T(s,318,y,iF(11.5),i<2&&!S.mode?'#6b6b64':IG,'left'));T(S.mode?'Length and Rotate in sixteenths':'Length and Rotate: Euclid and Sieve',426,583,iF(11),IG);
+ fr(554,Y,250,H2,'DRIFT');['Dri','Dro','Gho'].forEach((k,i)=>Kn(k,596+i*83,452));['Lat','Rol'].forEach((k,i)=>Kn(k,596+i*83,546));key('New',735,540,56,26,0,newTake);T('take '+S.take,763,580,iF(11),IG);
+ T('parts',564,641,iF(11.5),IG,'left');PN.forEach((s,p)=>key(s,624+p*58,628,55,26,S.dr[p],()=>S.dr[p]=1-S.dr[p]));T('repeat bars',564,672,iF(11.5),IG,'left');REP.forEach((s,i)=>key(s,632+i*41.7,660,40,26,S.rep==i,()=>S.rep=i));
+ fr(814,Y,350,H2,'CLOCK · OUTPUT');key('Sync',822,429,62,26,S.sync,()=>S.sync=1-S.sync);lc(DVN[S.div],888,430,80,d=>S.div=mdl(S.div+d,3),!S.sync);key('Reset',972,429,62,26,0,()=>{S.org=Math.floor(tp);say('from step 1');});key('Accents',1038,429,118,26,S.acc,()=>S.acc=1-S.acc);
+ ['Rat','Swi','Vel','Acc'].forEach((k,i)=>Kn(k,848+i*58,492,{w:i?46:54}));key('Listen',1052,462,51,36,S.listen,()=>S.listen=1-S.listen);key('Play',1105,462,51,36,S.run,()=>S.run=!S.run);lc('Ch '+S.ch,1052,506,104,d=>S.ch=mdl(S.ch-1+d,16)+1);
+ T('snapshots',822,575,iF(11.5),IG,'left');for(let i=0;i<16;i++){const x=822+(i%8)*41.9,y=585+(i>>3)*29,f=S.sn[i];key(i+1,x,y,40,27,S.snap==i,()=>{S.snap=i;if(f)recall(f);else{S.sn[i]=store();say('stored in '+(i+1));}});if(f&&S.snap!=i){X.fillStyle=PH;circ(x+34,y+6,2);X.fill();}}
+ [['this bar  ›',1],['4 bars  ›',4]].forEach(([s,n],i)=>{const x=822+i*120;rr(x,651,114,34,3);X.fillStyle='#0b0f0c';X.fill();X.lineWidth=1.3;X.setLineDash([4,3]);X.strokeStyle=PH;X.stroke();X.setLineDash([]);T(s,x+57,668.5,iF(12,1),PH);btnHot(x,651,114,34,()=>say('MIDI clip, '+(n==1?'the bar that plays now':'this bar and the next three')));});T('drag out,',1070,660,iF(11),IG,'left');T('Drift included',1070,675,iF(11),IG,'left');}
+const view=(t,h,f)=>()=>{plate('DRUMMAP','kick, snare and hat from a map of rhythms');wide();head(t,Array.isArray(h)?h[S.mode]:h);f();panel();};
+// a bar of three lanes; k0 = its first step
+function bars3(k0,x,y,w,lh,gap,now,A){const cw=w/32;for(let i=0;i<=32;i+=2){X.fillStyle=i%8?g1:g2;X.fillRect(x+i*cw,y,1,3*lh+2*gap);}[0,1,2].forEach(p=>{const Y=y+p*(lh+gap);cell(x,Y+lh,w,1,PH,.18);for(let i=0;i<32;i++){const e=play(p,k0+i);if(e)mark(e,p,x+i*cw,Y,cw,lh,now==null?A:i<=now?1:.6);}});}
+const nowLine=(x,y,h)=>{X.fillStyle=NW1;X.fillRect(x-1,y,2,h);};
+// 1: the whole map. A line is where a hit appears or disappears; between the lines the rhythm is the same
+let mapK='',mapC=null;function terrain(){const d=[0,1,2].map(p=>255-u8(P['D'+p])),k=d.join()+S.on;if(k==mapK)return mapC;mapK=k;const n=256,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),im=g.createImageData(n,n),B=[0,1,2].map(()=>new Uint32Array(n*n)),R=[0,1,2].map(p=>[1,3,5].map(i=>parseInt(VC[p].slice(i,i+2),16)));
+ for(let p=0;p<3;p++)if(S.on[p])for(let y=0;y<n;y++)for(let x=0;x<n;x++){let b=0;for(let s=0;s<32;s++)if(level(s,p,x,y)>d[p])b|=1<<s;B[p][y*n+x]=b>>>0;}
+ const bc=v=>{let c=0;while(v){v&=v-1;c++;}return c;};for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,o=((n-1-y)*n+x)*4;let r=7,G=19,b=13;for(let p=0;p<3;p++){const h=bc(B[p][i])/16*.3,e=(x&&B[p][i]!=B[p][i-1])||(y&&B[p][i]!=B[p][i-n])?.46:h;r+=R[p][0]*e*.6;G+=R[p][1]*e*.6;b+=R[p][2]*e*.6;}im.data[o]=Math.min(255,r);im.data[o+1]=Math.min(255,G);im.data[o+2]=Math.min(255,b);im.data[o+3]=255;}
+ g.putImageData(im,0,0);return mapC=c;}
+const drawMap=view('rhythm map',['a line is where one hit comes or goes: between the lines the rhythm stays the same','one ring for each part: the hits as far apart as they can be','one ring for each part: the steps the two grids let through'],()=>{const x=62,y=98,q=272,k=K0(),b=BAR()*32,nw=k-b,fx=tp-Math.floor(tp);
+ if(S.mode==0){X.imageSmoothingEnabled=true;X.drawImage(terrain(),x,y,q,q);box(x,y,q,q);for(let i=1;i<4;i++){X.fillStyle=g1;X.fillRect(x+i*q/4,y,1,q);X.fillRect(x,y+i*q/4,q,1);}const a=x+P.X*q,c=y+(1-P.Y)*q;dash(a,y,a,y+q,NW1,.5);dash(x,c,x+q,c,NW1,.5);node(a,c);hot(x,y,q,q,{move:(u,v)=>{P.X=cl((u-x)/q,0,1);P.Y=cl(1-(v-y)/q,0,1);}});T('drag: Map X and Map Y',x+q/2,377,iF(10.5),DG);}
+ else{const cx=x+q/2,cy=y+q/2;[0,1,2].forEach(p=>{const r=[122,88,54][p],n=LEN(p),here=k<0?-1:mdl(k>>1,n);X.lineWidth=1;X.strokeStyle=al(VC[p],.3);circ(cx,cy,r);X.stroke();X.beginPath();let m=0;for(let i=0;i<n;i++){const v=cyc(p,mdl(i-Math.round(P['R'+p]),n));if(v){X.lineTo(...pol(cx,cy,r,i/n*TAU-TAU/4));m++;}}if(m>1){X.closePath();X.strokeStyle=al(VC[p],.7);X.lineWidth=1.4;X.stroke();}for(let i=0;i<n;i++){const v=cyc(p,mdl(i-Math.round(P['R'+p]),n)),[a,c]=pol(cx,cy,r,i/n*TAU-TAU/4);circ(a,c,v?v==2?6:4.5:2);X.fillStyle=v?i==here?NW1:VC[p]:al(VC[p],.45);X.fill();if(i==here){circ(a,c,9);X.lineWidth=1.5;X.strokeStyle=NW1;X.stroke();}}
+   const w=17;hot(cx-r-w,cy-r-w,2*r+2*w,2*r+2*w,{move:(u,v)=>{let a=(Math.atan2(v-cy,u-cx)/TAU+1.25)%1*n;a=Math.round(a);P['R'+p]=cl(a>n/2?a-n:a,-16,16);}});});T('drag a ring: Rotate',x+q/2,377,iF(10.5),DG);}
+ const gx=430,gw=708;[[0,112,'this bar'],[1,246,'next bar']].forEach(([i,Y,s])=>{T(s,gx,Y-13,iF(11,1),i?OR:NW1,'left');if(i)cell(gx,Y-4,gw,114,OR,.05);PN.forEach((n,p)=>T(PL[p],gx-12,Y+p*37+17,iF(11,1),VC[p],'right'));bars3(b+i*32,gx,Y,gw,30,7,i?null:nw,.45);[1,2,3,4].forEach(n=>T(n,gx+(n-1)*gw/4+3,Y-13+(n==1?999:0),iF(10),DG,'left'));});nowLine(gx+(nw+fx)*gw/32,104,120);legend(gx,372);});
+
+// 2: why a step plays. Its level comes from the map (or from the sieve), Density is the line it has to pass
+const drawLevels=view('level chart',['a step plays when its bar goes over the line: drag the line, it is the density','the hits of each part over its own length: drag up or down for more or less','a step plays when its bar goes over the line: drag the line, it is the density'],()=>{const x=112,w=1026,k=K0(),nw=mdl(k,32),b=BAR()*32,fx=tp-Math.floor(tp);[0,1,2].forEach(p=>{const y=98+p*89,h=78,m=S.mode,n=m?LEN(p):32,cw=w/n,th=y+h*P['D'+p],D=P['D'+p],here=m?mdl(k>>1,n):nw;
+  T(PL[p],100,y+12,iF(12,1),VC[p],'right');for(let i=0;i<=n;i++){X.fillStyle=(m?i%4:i%8)?g1:g2;X.fillRect(x+i*cw,y,1,h);}box(x,y,w,h);if(m!=1)cell(x,y,w,h*D,VC[p],.06);
+  if(m==0&&S.acc){dash(x,y+h*(1-192/255),x+w,y+h*(1-192/255),NW1,.5);T('accent',x+w-4,y+h*(1-192/255)-6,iF(9.5),NW1,'right');}
+  for(let i=0;i<n;i++){let v,on,ac,e=null,ps=0;if(m==0){const z=lev(p,b+i);ps=push(p,b+i)/255;v=z/255;const wr=written(p,b+i);on=wr>0;ac=wr==2;e=play(p,b+i);}else{const s=mdl(i-Math.round(P['R'+p]),n),wr=cyc(p,s);on=wr>0;ac=wr==2;v=m==2?slev(p,s):on?1:.1;}const H1=Math.max(1,v*h),X1=x+i*cw,A=S.on[p]?1:.3;cell(X1+1.5,y+h-H1,cw-3,H1,on?VC[p]:'#6fae8c',(on?.9:.28)*A);if(ps>.01&&v>ps)cell(X1+1.5,y+h-H1,cw-3,Math.min(H1,ps*h),NW1,on?.35:.18);if(ac&&S.acc)cell(X1+1.5,y+h-H1,cw-3,3,NW1,A);if(i==here){X.lineWidth=1.6;X.strokeStyle=NW1;X.strokeRect(X1+.8,y+.8,cw-1.6,h-1.6);}
+   if(e&&e.kind&&on)T(['','×','','›','≡'][e.kind],X1+cw/2,y+h-7,iF(13,1),GL);if(e&&e.kind==2){circ(X1+cw/2,y+h-H1-5,2.6);X.fillStyle=VC[p];X.fill();}}
+  if(m!=1){X.fillStyle=NW1;X.fillRect(x,th-1,w,2);X.beginPath();X.moveTo(x-9,th-6);X.lineTo(x,th);X.lineTo(x-9,th+6);X.closePath();X.fill();}T(m==1?ehits(p)+' in '+n:pc(D),100,y+(m==1?32:cl(P['D'+p]*h,28,h-6)),iF(11,1),NW1,'right');hot(x-14,y,w+14,h,{move:(u,v)=>P['D'+p]=cl(m==1?1-(v-y)/h:(v-y)/h,0,1)});});
+ T(S.mode==0?'light part of a bar: added by Chaos    ×  dropped    ›  late    ≡  roll    •  ghost':S.mode==1?'Euclid has no levels: drag up or down for more or less hits':'steps of the sieve are always over half; the density then removes them, or fills the gaps, one by one',x,372,iF(10.5),DG,'left');});
+
+// 3: four bars on top of each other, exactly as they will be played
+const drawScore=view('bar score','four bars as they will be played, one under the other: what changes stands out',()=>{const x=112,w=880,rh=67,b=BAR(),k=K0(),nw=k-b*32,fx=tp-Math.floor(tp),sig=n=>[0,1,2].map(p=>Array.from({length:32},(_,i)=>{const e=play(p,(b+n)*32+i);return e?e.kind+':'+e.a+(e.t?e.t.toFixed(2):''):0;}).join()).join();const sg4=[0,1,2,3].map(sig);
+ for(let n=0;n<4;n++){const y=98+n*rh;if(n)cell(x,y,w,61,OR,.045);else cell(x,y,w,61,PH,.05);bars3((b+n)*32,x,y,w,18,3.5,n?null:nw,.6);T(n?'+'+n:'now',98,y+14,iF(12,1),n?OR:NW1,'right');T('bar '+(b+n+1),98,y+32,iF(10),DG,'right');const c=[0,0,0,0,0];let hits=0;for(let p=0;p<3;p++)if(S.on[p])for(let i=0;i<32;i++){const e=play(p,(b+n)*32+i);if(e){c[e.kind]++;if(e.kind!=1)hits++;}}
+  const same=n&&sg4.slice(0,n).indexOf(sg4[n]);T(hits+' hits',1006,y+10,iF(11,1),PH,'left');T(c[1]+' dropped  '+c[2]+' ghosts',1006,y+26,iF(10.5),DG,'left');T(c[3]+' late  '+c[4]+' rolls',1006,y+40,iF(10.5),DG,'left');if(n&&same>=0)T('same as '+(same?'+'+same:'now'),1006,y+55,iF(10.5,1),OL,'left');hot(x,y,w,61,{fn:()=>{S.clip=n+1;say('MIDI clip, bar '+(b+n+1)+' alone');}});}
+ nowLine(x+(nw+fx)*w/32,94,69);legend(x,373);T('drag a row out: that bar as a MIDI clip',x+w,373,iF(10.5),PH,'right');});
+
+
+const VIEWS=[['1 · Rhythm Map',drawMap],['2 · Level Chart',drawLevels],['3 · Bar Score',drawScore]];
+let cur=+(location.hash.match(/#(\d)/)||[0,1])[1]-1;
+const bar=document.getElementById('bar');VIEWS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{cur=i;[...bar.children].forEach((e,j)=>e.className=j==i?'on':'');};if(i==cur)b.className='on';bar.append(b);});
+function frame(){X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,W,H);HOT=[];X.save();VIEWS[cur][1]();X.restore();}
+let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
+const find=(x,y)=>[...HOT].reverse().find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);
+cv.onpointerdown=e=>{const[x,y]=pos(e),h=find(x,y);if(!h)return;cv.setPointerCapture(e.pointerId);if(h.fn)h.fn(x,y);else drag={...h,y0:y,v0:h.knob?P[h.knob]:0};if(h.move)h.move(x,y);};
+cv.onpointermove=e=>{const[x,y]=pos(e);if(!drag){cv.style.cursor=find(x,y)?'pointer':'default';return;}if(drag.move)drag.move(x,y);else{const d=DEF[drag.knob];P[drag.knob]=cl(drag.v0+(drag.y0-y)/180*(d[1]-d[0]),d[0],d[1]);}};
+cv.onpointerup=()=>drag=null;cv.ondblclick=e=>{const h=find(...pos(e));if(h&&h.knob)P[h.knob]=DEF[h.knob][2];};
+for(let i=0;i<(+(hs.match(/@(\d+)/)||[0,0])[1]);i++)step(1/60);
+if(shot)frame();else{let l=0;requestAnimationFrame(function f(n){step(Math.min(.05,(n-l)/1000));l=n;frame();requestAnimationFrame(f);});}
+</script></body></html>

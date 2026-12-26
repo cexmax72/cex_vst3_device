@@ -154,3 +154,6 @@ cex_plugin(CexPermute "Cex Permute" CxPt TRUE MIDI_OUT
 cex_plugin(CexRandomSeq "Cex RandomSeq" CxRq TRUE MIDI_OUT
     SOURCES randomseq/Processor.cpp randomseq/Editor.cpp
     CLAP_FEATURES note-effect instrument VST3_CATEGORIES Instrument Generator)
+cex_plugin(CexDrumMap "Cex DrumMap" CxDm TRUE MIDI_OUT
+    SOURCES drummap/Processor.cpp drummap/Editor.cpp
+    CLAP_FEATURES note-effect instrument drum-machine VST3_CATEGORIES Instrument Drum)
