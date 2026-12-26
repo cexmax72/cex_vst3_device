@@ -1,0 +1,90 @@
+// fx.genexpr - cex_instr_amenbreak: Punch (attack of the hits), Drive, Crush (bits and rate), Tone (tilt), Room (short reverb)
+Param drv(0.2);
+Param crs(0);
+Param ton(0);
+Param pun(0.3);
+Param rom(0.15);
+Delay r1(12000);
+Delay r2(12000);
+Delay r3(12000);
+Delay r4(12000);
+Delay a1(3000);
+Delay a2(3000);
+History ef(0);
+History es(0);
+History cph(1);
+History h0(0);
+History h1(0);
+History t0(0);
+History t1(0);
+History f1(0);
+History f2(0);
+History f3(0);
+History f4(0);
+History sd(0.2);
+History sc(0);
+History st(0);
+History sp(0.3);
+History sr(0.15);
+
+sd = sd + (drv - sd) * 0.001;
+sc = sc + (crs - sc) * 0.001;
+st = st + (ton - st) * 0.001;
+sp = sp + (pun - sp) * 0.001;
+sr = sr + (rom - sr) * 0.001;
+x = in1;
+y = in2;
+// Punch: a fast envelope against a slow one
+l = max(abs(x), abs(y));
+ef = ef + (l - ef) * (l > ef ? 1 - exp(-1 / (0.0005 * samplerate)) : 1 - exp(-1 / (0.03 * samplerate)));
+es = es + (l - es) * (l > es ? 1 - exp(-1 / (0.02 * samplerate)) : 1 - exp(-1 / (0.06 * samplerate)));
+pk = clamp((ef - es) / (ef + 0.001), 0, 1);
+gp = 1 + sp * 1.2 * pk;
+x = x * gp;
+y = y * gp;
+// Drive
+d = 1 + sd * sd * 20;
+nd = min(1, sd * 4);
+mk = 1 / pow(d, 0.55);
+x = x + (tanh(x * d) * mk - x) * nd;
+y = y + (tanh(y * d) * mk - y) * nd;
+// Crush: from 48 kHz and 16 bits down to about 3 kHz and 4 bits
+cph = cph + pow(2, -4 * sc);
+if (cph >= 1) {
+	cph = cph - floor(cph);
+	q = pow(2, 15 - 12 * sqrt(max(0, sc)));
+	h0 = floor(x * q + 0.5) / q;
+	h1 = floor(y * q + 0.5) / q;
+}
+mc = min(1, sc * 50);
+x = x + (h0 - x) * mc;
+y = y + (h1 - y) * mc;
+// Tone: tilt around 900 Hz, 9 dB each way
+c = 1 - exp(-TWOPI * 900 / samplerate);
+t0 = fixdenorm(t0 + (x - t0) * c);
+t1 = fixdenorm(t1 + (y - t1) * c);
+gh = dbtoa(9 * st);
+gl = dbtoa(-9 * st);
+x = t0 * gl + (x - t0) * gh;
+y = t1 * gl + (y - t1) * gh;
+// Room
+ms = samplerate * 0.001;
+d1 = a1.read(3.7 * ms);
+p1 = x - 0.6 * d1;
+a1.write(p1);
+p1 = d1 + 0.6 * p1;
+d2 = a2.read(5.3 * ms);
+p2 = y - 0.6 * d2;
+a2.write(p2);
+p2 = d2 + 0.6 * p2;
+f1 = fixdenorm(f1 + (r1.read(17.3 * ms) - f1) * 0.45);
+f2 = fixdenorm(f2 + (r2.read(23.9 * ms) - f2) * 0.45);
+f3 = fixdenorm(f3 + (r3.read(29.1 * ms) - f3) * 0.45);
+f4 = fixdenorm(f4 + (r4.read(35.7 * ms) - f4) * 0.45);
+hh = (f1 + f2 + f3 + f4) * 0.5;
+r1.write(p1 + 0.78 * (f1 - hh));
+r2.write(p2 + 0.75 * (f2 - hh));
+r3.write(p1 + 0.71 * (f3 - hh));
+r4.write(p2 + 0.67 * (f4 - hh));
+out1 = x + (f1 - f3) * sr;
+out2 = y + (f2 - f4) * sr;

@@ -35,6 +35,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/harmosc/Model.h` | modo Two Bumps di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; riscritto in virgola mobile | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/harmosc/Synth.h` | codice nostro (`cex_instr_HarmOsc`) | AGPLv3, come il progetto |
 | `dsp/orbitdrum/*` | codice nostro (`cex_instr_OrbitDrum`), anche i suoni interni; il filtro usa le formule pubblicate da Andrew Simper (Cytomic) | AGPLv3, come il progetto |
+| `dsp/amenbreak/*` | codice nostro (`cex_instr_amenbreak`), anche i suoni interni; il primo ritmo segue la trascrizione di "Amen, Brother" su Wikipedia. I campioni di Splice non sono distribuiti | AGPLv3, come il progetto |
 | `dsp/mod/Tide.h` | generatore di pendenze di `tides2`, stesso repository, Copyright 2017 Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/Drunk.h` | modo Two Drunks di Matthias Puech (Parasites), da `tides`, Copyright 2014 Emilie Gillet; Evolve e Breath sono nostri | MIT, testo sotto; versione modificata nel 2026 |
 | `dsp/mod/segments.genexpr`, `keyframer.genexpr` | algoritmi di `stages` e `frames`, stesso repository, Copyright Emilie Gillet | MIT, testo sotto; versione modificata nel 2026 |

@@ -141,3 +141,6 @@ cex_plugin(CexHarmOsc "Cex HarmOsc" CxHo TRUE
 cex_plugin(CexOrbitDrum "Cex OrbitDrum" CxOd TRUE
     SOURCES orbitdrum/Processor.cpp orbitdrum/Editor.cpp
     CLAP_FEATURES instrument drum-machine stereo VST3_CATEGORIES Instrument Drum)
+cex_plugin(CexAmenBreak "Cex AmenBreak" CxAb TRUE
+    SOURCES amenbreak/Processor.cpp amenbreak/Editor.cpp
+    CLAP_FEATURES instrument drum-machine stereo VST3_CATEGORIES Instrument Drum)

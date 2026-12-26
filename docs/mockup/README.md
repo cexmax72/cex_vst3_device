@@ -27,6 +27,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex Wavetable` | Wave Map, Path Unrolled, Blend Scope ([pagina interattiva](Wavetable_mockup.html), da scaricare e aprire nel browser) | **Path Unrolled** (25/12/2026) |
 | `Cex HarmOsc` | Spectrum Bench, Bump Field, Harmonic Score ([pagina interattiva](HarmOsc_mockup.html), da scaricare e aprire nel browser) | **Spectrum Bench** (25/12/2026) |
 | `Cex OrbitDrum` | Orbit Map, Phase Chart, Step Bench ([pagina interattiva](OrbitDrum_mockup.html), da scaricare e aprire nel browser) | **Orbit Map** (26/12/2026) |
+| `Cex AmenBreak` | Cut Map, Break Scope, Jump Plot ([pagina interattiva](AmenBreak_mockup.html), da scaricare e aprire nel browser) | **Cut Map** (26/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)

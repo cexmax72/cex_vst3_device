@@ -1,0 +1,51 @@
+// voice.genexpr - cex_instr_amenbreak: sample player of one sound (from cex_instr_OrbitDrum).
+// in1 = trigger (velocity, one sample); hit = trigger from MIDI (2*counter + velocity)
+Buffer smp("cex_am_s");
+Param tune(0);
+Param decay(1);
+Param lev(0);
+Param fsr(48000);
+Param hit(0);
+History ph(1000000000);
+History pho(1000000000);
+History env(0);
+History go(0);
+History g(0);
+History inc(1);
+History inco(1);
+History hz(0);
+History sg(1);
+
+v = in1;
+if (hit != hz) { if (hit > 0) { v = hit - 2 * floor(hit / 2); } hz = hit; }
+len = dim(smp);
+if (v > 0) {
+	// the old hit fades out in a few ms under the new one
+	pho = ph;
+	inco = inc;
+	go = env * g;
+	inc = pow(2, tune / 12) * fsr / samplerate;
+	ph = 0;
+	env = 1;
+	g = v * v;
+}
+ch = channels(smp) > 1.5 ? 1 : 0;
+x0 = 0;
+x1 = 0;
+if (ph < len - 1) {
+	am = env * g;
+	x0 = peek(smp, ph, 0, interp="linear") * am;
+	x1 = peek(smp, ph, ch, interp="linear") * am;
+}
+if (pho < len - 1 && go > 0.00001) {
+	x0 = x0 + peek(smp, pho, 0, interp="linear") * go;
+	x1 = x1 + peek(smp, pho, ch, interp="linear") * go;
+}
+ph = min(ph + inc, 1000000000);
+pho = min(pho + inco, 1000000000);
+// Decay: 1 = the whole sample, less = it fades within that part of it
+if (decay < 0.995) { env = env * exp(-6.9 / max(0.008 * samplerate, decay * decay * len / max(0.01, inc))); }
+go = go * exp(-1 / (0.0015 * samplerate));
+sg = sg + (dbtoa(lev) - sg) * 0.01;
+out1 = x0 * sg;
+out2 = x1 * sg;
