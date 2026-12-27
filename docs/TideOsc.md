@@ -29,7 +29,7 @@ Synth con una sola onda, che sale e scende con due pendenze. *Slope*, *Shape* e 
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Shape, Slope, Smooth, Shift, Detune, Width, Attack, Decay, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. In Chord, Shift passa da un accordo all'altro; in Phase scorre continuo. All'inizio ci sono tre collegamenti: Env > Smooth +20%, A 1 > Slope +15% e A 3 > Shape +10%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Shape, Slope, Smooth, Shift, Detune, Width, Attack, Decay, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. In Chord, Shift passa da un accordo all'altro; in Phase scorre continuo. All'inizio c'è solo Env > Smooth a +30%, come nel device.
 
 ## Differenze dal device Max for Live
 
@@ -41,7 +41,7 @@ Il device corrispondente è `cex_instr_TideOsc`.
 - **Cambio di uscita:** passando fra Off, Chord e Phase le note tenute si abbassano per qualche millisecondo e continuano. Nel device accendere o spegnere Chord le ferma.
 - **Inviluppi:** riscritti, le curve possono essere un po' diverse.
 - **Volume:** tante voci forti insieme trovano un tetto morbido invece di superare 0 dB.
-- **In più:** Scatter e Bend regolabile. All'inizio l'uscita è Phase, invece di Off.
+- **In più:** Scatter e Bend regolabile.
 - **Snapshot:** solo 8.
 - **Launchpad:** non c'è ancora. Dipende dalla prova 8 della [fase 0](FASE0.md).
 

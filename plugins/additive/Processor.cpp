@@ -20,7 +20,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AdditiveProcessor::layout()
 	p.f("drift", "Drift", { 0, 20 }, 0, cents(1, false)); p.f("octave", "Octave", { -20, 20 }, 0, cents(1, true)); p.c("edit", "Edit Spectrum", { "A", "B" }, 0);
 	p.f("attack", "Attack", expo(1, 5000), 2, time()); p.f("decay", "Decay", expo(5, 8000), 300, time()); p.f("sustain", "Sustain", u, .7f, pct()); p.f("release", "Release", expo(5, 8000), 400, time()); p.c("voices", "Voices", { "1", "2", "4", "8" }, 2);
 	p.i("transp", "Transp", -24, 24, 0, st("", " st", true)); p.i("fine", "Fine", -100, 100, 0, st("", " ct", true)); p.f("glide", "Glide", { 0, 2000, 0, .3f }, 0, time()); p.i("bend", "Bend", 0, 24, 2, st("\xc2\xb1", " st", false)); p.f("velo", "Velo", u, .5f, pct());
-	add(l, kDests, { cexmod::kEnv, cexadd::dMorph, .3 }); return l;
+	Start s; s.attack = 2; s.decay = 300; s.lfo = .3f; s.lfoDiv = 10; add(l, kDests, {}, s); return l;      // come il device: nessuna modulazione collegata
 }
 
 AdditiveProcessor::AdditiveProcessor() : Instrument("Additive", layout(), { "edit" })

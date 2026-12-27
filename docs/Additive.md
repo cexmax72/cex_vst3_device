@@ -21,7 +21,7 @@ Synth additivo: due spettri di 32 armoniche da disegnare, e Morph per passare da
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Morph, Tilt, Odd/Even, Stretch, Partials, Damp, Width, Drift, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio c'è già Env > Morph a +30%.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Morph, Tilt, Odd/Even, Stretch, Partials, Damp, Width, Drift, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 

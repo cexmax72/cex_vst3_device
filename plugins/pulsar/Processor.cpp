@@ -24,9 +24,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout PulsarProcessor::layout()
 	p.f("pan1", "Pan 1", w, 0, pan); p.f("pan2", "Pan 2", w, -.3f, pan); p.f("pan3", "Pan 3", w, .3f, pan); p.f("track", "Track", u, .25f, pct()); p.f("detune", "Detune", u, .05f, pct());
 	p.c("train", "Train", { "Tone", "Rhythm" }, 0); p.f("rate", "Train Rate", expo((float) cexpls::kRateLow, (float) cexpls::kRateHigh), 8, beat); p.b("sync", "Train Sync"); p.c("div", "Train Division", { "1/64", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2", "1 bar" }, 5); p.f("sweep", "Sweep", { -6, 6 }, 0, oct); p.f("time", "Sweep Time", expo(10, 20000), 1000, time()); p.f("jitter", "Jitter", u, 0, pct()); p.b("freeze", "Freeze");
 	p.i("burst", "Burst", 1, 16, 4); p.i("rest", "Rest", 0, 16, 0); p.f("random", "Random", u, 0, pct()); p.f("channel", "Channel", u, 0, pct());
-	p.f("attack", "Attack", expo(1, 5000), 5, time()); p.f("decay", "Decay", expo(5, 8000), 600, time()); p.f("sustain", "Sustain", u, .7f, pct()); p.f("release", "Release", expo(5, 8000), 700, time()); p.c("voices", "Voices", { "1", "2", "4", "8" }, 2);
+	p.f("attack", "Attack", expo(1, 5000), 5, time()); p.f("decay", "Decay", expo(5, 8000), 600, time()); p.f("sustain", "Sustain", u, .7f, pct()); p.f("release", "Release", expo(5, 8000), 700, time()); p.c("voices", "Voices", { "1", "2", "4", "8" }, 3);
 	p.i("transp", "Transp", -24, 24, 0, st("", " st", true)); p.i("fine", "Fine", -100, 100, 0, st("", " ct", true)); p.f("glide", "Glide", { 0, 2000, 0, .3f }, 0, time()); p.i("bend", "Bend", 0, 24, 2, st("\xc2\xb1", " st", false)); p.f("velo", "Velo", u, .5f, pct()); p.f("level", "Level", { -48, 6 }, -6, db);
-	add(l, kDests, { cexmod::kEnv, cexpls::dShift, .11 }); return l;      // come Env a 0,3 nel device: quasi un'ottava
+	Start s; s.decay = 800; s.lfo = .12f; s.lfoDiv = 2; s.more = { { cexmod::kLfo, cexpls::dShift, .05 } }; add(l, kDests, { cexmod::kEnv, cexpls::dShift, .11 }, s); return l;      // come Env a 0,3 e LFO a 0,2 nel device
 }
 
 PulsarProcessor::PulsarProcessor() : Instrument("Pulsar", layout()) { for (size_t i = 0; i < std::size(kIds); ++i) src[i] = apvts.getRawParameterValue(kIds[i]); for (auto& s : sets) s.resize((size_t) cexpls::kBank); cexpls::shared(); }

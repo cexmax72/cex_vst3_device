@@ -24,15 +24,15 @@ Synth a treni di impulsi, dalla sintesi pulsar di Curtis Roads: la velocità del
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Shift, Spread, Vowel, Cycles, Overlap, Bend, Rate, Random, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. Rate agisce solo in Rhythm senza Sync. All'inizio c'è già Env > Shift a +11%, quasi un'ottava.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Shift, Spread, Vowel, Cycles, Overlap, Bend, Rate, Random, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. Rate agisce solo in Rhythm senza Sync. All'inizio ci sono Env > Shift a +11% e LFO > Shift a +5%, come nel device.
 
 ## Differenze dal device Max for Live
 
 Il device corrispondente è `cex_instr_Pulsar`.
 
-- **Collegamenti:** LFO ed Env delle formanti sono diventati caselle della griglia. L'LFO all'inizio non è collegato.
+- **Collegamenti:** LFO ed Env delle formanti sono diventati caselle della griglia.
 - **Freeze** ferma i valori a caso ma non l'LFO, che ora è un modulatore.
-- **Voci:** all'avvio 4 invece di 8; si arriva comunque a 8. Ogni voce ha i suoi valori a caso.
+- **Voci:** all'avvio 8, come nel device. Ogni voce ha i suoi valori a caso.
 - **In più:** Velo e la corsa del pitch bend.
 - **Inviluppi:** scritti di nuovo; le curve possono essere un po' diverse.
 - **Snapshot:** 8 invece di 32.

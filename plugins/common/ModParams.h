@@ -28,12 +28,12 @@ struct Adder {
 	void b(const S& id, const S& n, bool d = false) { l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(id, 1), n, d)); }
 };
 // come sono i modulatori appena aperto lo strumento
-struct Start { int engine[cexmod::kMods] { 0, 1 }; bool note[cexmod::kMods] { true, false }; float rate[cexmod::kMods] { .5f, 1.5f }, attack = 10, decay = 600; std::vector<cexmod::Link> more; };      // more: altri collegamenti gia' fatti
+struct Start { int engine[cexmod::kMods] { 0, 1 }; bool note[cexmod::kMods] { true, false }; float rate[cexmod::kMods] { .5f, 1.5f }, attack = 10, decay = 600, lfo = 1; int lfoDiv = 7; std::vector<cexmod::Link> more; };      // more: altri collegamenti gia' fatti
 // first = primo collegamento gia' fatto (sorgente, destinazione, quanto)
 inline void add(Layout& l, const juce::StringArray& dests, cexmod::Link first, const Start& start = {})
 {
 	Adder p { l }; juce::StringArray src { "None" }; src.addArray(sourceNames); const Range u { 0, 1 }, w { -1, 1 };
-	p.f("env_attack", "Env Attack", expo(1, 5000), start.attack, time()); p.f("env_decay", "Env Decay", expo(5, 8000), start.decay, time()); p.f("lfo_rate", "LFO Rate", expo(.05f, 20), 1, hertz()); p.c("lfo_div", "LFO Division", divNames, 7); p.b("lfo_sync", "LFO Sync");
+	p.f("env_attack", "Env Attack", expo(1, 5000), start.attack, time()); p.f("env_decay", "Env Decay", expo(5, 8000), start.decay, time()); p.f("lfo_rate", "LFO Rate", expo(.05f, 20), start.lfo, hertz()); p.c("lfo_div", "LFO Division", divNames, start.lfoDiv); p.b("lfo_sync", "LFO Sync");
 	for (int k = 0; k < cexmod::kLinks; ++k) { const S a = "link" + S(k + 1) + "_", n = "Link " + S(k + 1) + " "; const auto q = k == 0 ? first : k <= (int) start.more.size() ? start.more[(size_t) (k - 1)] : cexmod::Link(); const bool on = q.src >= 0; p.c(a + "src", n + "Source", src, on ? q.src + 1 : 0); p.c(a + "dst", n + "Destination", dests, on ? q.dst : 0); p.f(a + "amt", n + "Amount", w, on ? (float) q.amount : .3f, bip()); }
 	for (int m = 0; m < cexmod::kMods; ++m) {
 		const S a = m ? "b_" : "a_", n = m ? "B " : "A "; const cexmod::ModSet d;

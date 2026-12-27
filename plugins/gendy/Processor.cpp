@@ -17,7 +17,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout GendyProcessor::layout()
 	p.c("dlaw", "Time Law", same, 0); p.f("mirror", "Mirror", { (float) cexgendy::kMirrorLow, 1 }, 1, pct()); p.b("low", "Low 3 Hz"); p.f("saw", "Saw", u, 0, pct()); p.b("sawsync", "Restart Saw", true); p.f("sub", "Sub", u, 0, pct()); p.c("order", "Order", { "1st", "2nd" }, 1); p.b("renew", "New Polygon");
 	p.f("attack", "Attack", expo(1, 5000), 2, time()); p.f("decay", "Decay", expo(5, 8000), 300, time()); p.f("sustain", "Sustain", u, .7f, pct()); p.f("release", "Release", expo(5, 8000), 400, time()); p.c("voices", "Voices", { "1", "2", "4", "8" }, 2);
 	p.i("transp", "Transp", -24, 24, 0, st("", " st", true)); p.i("fine", "Fine", -100, 100, 0, st("", " ct", true)); p.f("glide", "Glide", { 0, 2000, 0, .3f }, 0, time()); p.i("bend", "Bend", 0, 24, 2, st("\xc2\xb1", " st", false)); p.f("velo", "Velo", u, .5f, pct()); p.f("level", "Level", { -48, 6 }, -6, db);
-	add(l, kDests, { cexmod::kEnv, cexgendy::dAmp, .3 }); return l;
+	Start s; s.attack = 2; s.decay = 300; s.lfo = .3f; s.lfoDiv = 10; add(l, kDests, {}, s); return l;      // come il device: nessuna modulazione collegata
 }
 
 GendyProcessor::GendyProcessor() : Instrument("Gendy", layout(), { "renew" }) { for (size_t i = 0; i < std::size(kIds); ++i) src[i] = apvts.getRawParameterValue(kIds[i]); }

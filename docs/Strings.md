@@ -31,7 +31,7 @@ Synth di corde: ogni nota pizzica, percuote, sfrega o soffia dentro una corda, c
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Structure, Brightness, Damping, Position, Tone, Time, Noise, Body, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio ci sono tre collegamenti: A 1 > Brightness +12%, A 3 > Position +15% e Vel > Brightness +20%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Structure, Brightness, Damping, Position, Tone, Time, Noise, Body, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 

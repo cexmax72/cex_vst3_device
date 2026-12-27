@@ -27,7 +27,7 @@ Synth stocastico, dal GENDYN di Iannis Xenakis: l'onda è un poligono, e a ogni 
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Amp Step, Dur Step, Spread, Mirror, Line, Curve, Step, Saw, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio c'è già Env > Amp Step a +30%.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Amp Step, Dur Step, Spread, Mirror, Line, Curve, Step, Saw, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 

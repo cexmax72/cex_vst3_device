@@ -27,7 +27,7 @@ Synth con 48 oscillatori diversi, tutti con gli stessi due comandi: *Timbre* e *
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Model, Timbre, Color, Pitch, Decay, Rate, Bits, Detune, Width e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. Model cambia anche a nota tenuta. All'inizio ci sono tre collegamenti: Env > Timbre +20%, A 1 > Timbre +15% e A 3 > Color +15%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Model, Timbre, Color, Pitch, Decay, Rate, Bits, Detune, Width e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. Model cambia anche a nota tenuta. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 

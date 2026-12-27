@@ -27,7 +27,7 @@ Synth con 24 modelli di sintesi, dal virtual analog alle percussioni, tutti con 
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Model, Harmonics, Timbre, Morph, Pitch, FM env, Decay, Colour, Out/Aux e Level. Il 100% vale tutta la corsa della manopola (per FM env metà); su Pitch 24 semitoni, su Level 54 dB. **Model** si aggiorna solo a ogni nota nuova. All'inizio ci sono tre collegamenti: A 1 > Harmonics +15%, LFO > Timbre +10% e A 3 > Morph +20%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Model, Harmonics, Timbre, Morph, Pitch, FM env, Decay, Colour, Out/Aux e Level. Il 100% vale tutta la corsa della manopola (per FM env metà); su Pitch 24 semitoni, su Level 54 dB. **Model** si aggiorna solo a ogni nota nuova. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 

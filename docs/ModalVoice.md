@@ -31,7 +31,7 @@ Synth a modelli fisici: un corpo suonato con l'arco, col soffio o con un colpo. 
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Bow, Blow, Strike, Strike T, Geometry, Bright, Damping, Position, Pitch e Level. Con un materiale la colonna Geometry muove Inharm. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio ci sono tre collegamenti: A 1 > Geometry +8%, A 3 > Position +15% e Vel > Bright +15%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Bow, Blow, Strike, Strike T, Geometry, Bright, Damping, Position, Pitch e Level. Con un materiale la colonna Geometry muove Inharm. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 

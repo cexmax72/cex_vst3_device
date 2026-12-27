@@ -32,7 +32,7 @@ Synth additivo: sedici armoniche, e due dossi che decidono quali si sentono. Un 
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Bump 1, Bump 2, Shape, Main, Perm, 1-bit, Sub, Width, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio ci sono tre collegamenti: Env > Bump 2 +25%, A 1 > Bump 1 +15% e A 3 > Shape +10%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: Bump 1, Bump 2, Shape, Main, Perm, 1-bit, Sub, Width, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 
@@ -42,7 +42,6 @@ Il device corrispondente è `cex_instr_HarmOsc`.
 - **Passaggio di Shuffle:** i livelli scorrono al posto nuovo. Nel device Perm si abbassa per qualche millisecondo.
 - **Modo Octaves:** nell'originale una tredicesima armonica, che non si sente, conta nel volume, e Perm può prendere livelli di armoniche che non esistono. Qui le armoniche sono dodici in tutti e due i conti.
 - **Modulazioni:** Env>B1 ed Env>B2 sono caselle della griglia. Orbit e Walk restano comandi a sé, e il giro è lo stesso per tutte le voci.
-- **Valori di partenza:** Main al 40%, Width al 60%, Orbit al 20% e Shuffle a ogni nota, per sentire subito i due suoni.
 - **1-bit e Sub:** gli scatti sono addolciti, quindi sporcano meno le note acute.
 - **Frequenza:** il motore lavora sempre a 48 kHz e poi passa a quella della DAW. L'altezza non è più arrotondata.
 - **Voci:** fino a 8 note, anche con due copie.

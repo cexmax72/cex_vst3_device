@@ -28,7 +28,7 @@ Synth con 64 onde disposte su una mappa di 8 per 8. Ogni nota suona un punto fra
 
 ## Modulazioni
 
-Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: X, Y, Smooth, Orbit, Speed, Offset, Square, 1-bit, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. Con Speed modulato una voce va avanti o resta indietro rispetto alle altre, anche con Sync. All'inizio ci sono tre collegamenti: Env > Y +20%, A 1 > X +15% e A 3 > Smooth +10%, con A su Drunk.
+Griglia, modulatori ed editor sono quelli descritti nella [scheda di TableOsc](TableOsc.md#modulazioni). Qui le colonne sono dieci: X, Y, Smooth, Orbit, Speed, Offset, Square, 1-bit, Pitch e Level. Il 100% vale tutta la corsa della manopola; su Pitch 24 semitoni, su Level 54 dB. Con Speed modulato una voce va avanti o resta indietro rispetto alle altre, anche con Sync. All'inizio non c'è nessun collegamento, come nel device.
 
 ## Differenze dal device Max for Live
 
