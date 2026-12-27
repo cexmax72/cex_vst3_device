@@ -2,4 +2,5 @@ build/
 *.wav
 .DS_Store
 Thumbs.db
-dist/
+dist/*
+!dist/*.zip

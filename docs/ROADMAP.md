@@ -35,7 +35,7 @@ Due modulatori insieme (Mod A e Mod B), ognuno con uno dei cinque motori e quatt
 | 4. Instrument da codice MIT | MacroVoice, Strings, ShapeOsc, ModalVoice, TideOsc, Wavetable, HarmOsc | 13 instrument. Costruiti: Cex MacroVoice, Cex Strings, Cex ShapeOsc, Cex ModalVoice, Cex TideOsc, Cex Wavetable e Cex HarmOsc (25/12/2026): fase finita |
 | 5. Batterie | OrbitDrum, amenbreak | 15 instrument. Costruiti: Cex OrbitDrum e Cex AmenBreak (26/12/2026) |
 | 6. MIDI | Permute, RandomSeq, DrumMap, Conductor e Part uniti | 4 plug-in, soprattutto per Bitwig. Costruiti: Cex Permute, Cex RandomSeq, Cex DrumMap, Cex Conductor (26/12/2026). Fase finita |
-| 7. Distribuzione | Installer, licenze, manuale | Se si decide di pubblicarli |
+| 7. Distribuzione | Pacchetti, licenze, manuale | Dal 27/12/2026: guida utente nel [README](../README.md) e quattro pacchetti VST3 in `dist`. Manca un installer, se servirà |
 
 In totale 29 plug-in: Cex Shatter si è aggiunto il 27/12/2026. Per ognuno: tre ipotesi di interfaccia, costruzione, confronto del suono con il device M4L, controlli automatici sui due formati. Le prove in Live e Bitwig si fanno insieme, alla fine.
 
