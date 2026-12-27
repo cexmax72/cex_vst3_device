@@ -160,3 +160,6 @@ cex_plugin(CexDrumMap "Cex DrumMap" CxDm TRUE MIDI_OUT
 cex_plugin(CexConductor "Cex Conductor" CxCd TRUE MIDI_OUT
     SOURCES conductor/Processor.cpp conductor/Editor.cpp
     CLAP_FEATURES note-effect instrument VST3_CATEGORIES Instrument Generator)
+cex_plugin(CexShatter "Cex Shatter" CxSh FALSE MIDI
+    SOURCES shatter/Processor.cpp shatter/Editor.cpp
+    CLAP_FEATURES audio-effect glitch stereo VST3_CATEGORIES Fx Delay)

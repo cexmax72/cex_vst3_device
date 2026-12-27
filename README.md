@@ -2,7 +2,7 @@
 
 Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https://github.com/cexmax72/cex_m4l_device), per usarli in Bitwig Studio e in Ableton Live senza Max.
 
-**Stato (27/12/2026):** tutti i 28 plug-in sono costruiti. I nove effetti audio sono provati a mano e vanno bene; restano le prove su strumenti, drum machine e plug-in MIDI.
+**Stato (27/12/2026):** tutti i 29 plug-in sono costruiti. Nove effetti audio sono provati a mano e vanno bene; restano le prove su Cex Shatter, strumenti, drum machine e plug-in MIDI.
 
 | Plug-in | Tipo | Stato |
 |---|---|---|
@@ -15,6 +15,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 | [Cex Resonator](docs/Resonator.md) | effetto | completo, provato a mano il 27/12/2026 |
 | [Cex Granular](docs/Granular.md) | effetto | completo, provato a mano il 27/12/2026 |
 | [Cex Spectral](docs/Spectral.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex Shatter](docs/Shatter.md) | effetto: dieci glitch su una griglia a tempo, con scene | costruito, da provare in Live e Bitwig |
 | [Cex TableOsc](docs/TableOsc.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 | [Cex Additive](docs/Additive.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 | [Cex Gendy](docs/Gendy.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
@@ -44,6 +45,7 @@ Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https:/
 ![Cex Resonator](docs/img/Resonator_sympa.png)
 ![Cex Granular](docs/img/Granular_dense.png)
 ![Cex Spectral](docs/img/Spectral_scrub.png)
+![Cex Shatter](docs/img/Shatter.png)
 ![Cex TableOsc](docs/img/TableOsc_table.png)
 ![Cex Additive](docs/img/Additive_spectrum.png)
 ![Cex Gendy](docs/img/Gendy_polygon.png)

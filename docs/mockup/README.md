@@ -32,6 +32,7 @@ Per ogni plug-in almeno tre ipotesi di interfaccia, una da approvare prima di co
 | `Cex RandomSeq` | Loop Stack, Odds Chart, Event Roll ([pagina interattiva](RandomSeq_mockup.html), da scaricare e aprire nel browser) | **Event Roll** (26/12/2026) |
 | `Cex DrumMap` | Rhythm Map, Level Chart, Bar Score ([pagina interattiva](DrumMap_mockup.html), da scaricare e aprire nel browser) | **Rhythm Map** (26/12/2026) |
 | `Cex Conductor` | Full Score, Harmony Map, Slow Chart ([pagina interattiva](Conductor_mockup.html), da scaricare e aprire nel browser) | **Full Score** (26/12/2026) |
+| `Cex Shatter` | Time Map, Stage Scope, Cut Bench ([pagina interattiva](Shatter_mockup.html), da scaricare e aprire nel browser; si può ascoltare) | **Stage Scope** (27/12/2026) |
 
 ![Cex GrainDelay](GrainDelay_4_TestInstrument.png)
 ![Cex Dynamics](Dynamics_4_TestInstrument.png)

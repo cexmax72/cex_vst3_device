@@ -50,6 +50,7 @@ Il progetto è sotto [GNU AGPLv3](../LICENSE). Usa anche:
 | `dsp/resonator/comb.genexpr` | idea delle quattro corde su due lati: Parasites di Matthias Puech | codice nostro |
 | `dsp/resonator/Materials.h` | rapporti dei modi dal manuale di Csound (appendice) e, per la campana da chiesa, da Fletcher 1993 | solo dati numerici |
 | `dsp/crossmod/modes.genexpr` | idea dei modi Doppler, Chebyshev e bit: Parasites di Matthias Puech | codice nostro |
+| `dsp/shatter/*` | codice nostro (`cex_audio_Shatter`). L'idea viene da [Glitch²](https://illformed.com/glitch/) di Illformed, di cui è stata letta solo la pagina pubblica: codice, grafica, nome e parametri sono nostri | AGPLv3, come il progetto |
 | `libs/clap-juce-extensions`, CLAP | [free-audio](https://github.com/free-audio) | MIT |
 | JUCE | [juce-framework](https://github.com/juce-framework/JUCE) | usato con AGPLv3 |
 

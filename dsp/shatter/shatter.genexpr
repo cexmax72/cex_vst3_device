@@ -1,0 +1,1065 @@
+// Motore di Cex Shatter. SCRITTO DA tools/make_shatter.js: non modificare questo file.
+hash(x) { h = sin(x * 12.9898 + 78.233) * 43758.5453; return h - floor(h); }
+shape(x, ty) {
+	y = tanh(x);
+	if (ty > 0.5 && ty < 1.5) { y = clamp(x, -1, 1); }
+	if (ty > 1.5 && ty < 2.5) { y = sin(clamp(x, -50, 50) * 1.5707963); }
+	if (ty > 2.5) { y = tanh(abs(x)) * 1.4 - 0.4 * tanh(x); }
+	return y;
+}
+Buffer dat("cex_sh_dat");
+Buffer par("cex_sh_par");
+Buffer st("cex_sh_st");
+Param bt(0);
+Param play(0);
+Param tempo(120);
+
+Param steps(16);
+Param stb(0.25);
+Param loop(1);
+Param sc(0);
+Param qz(0);
+Param trg(0);
+Param gated(0);
+Param held(0);
+Param pat(1);
+Param seed(1);
+Param chance(1);
+Param chaos(0);
+Param mfil(1);
+Param mixp(1);
+Param lev(1);
+Param solo(-1);
+Param rev(0);
+Param ofs(0);
+Param pu0(0);
+Param pu1(0);
+Param pu2(0);
+Param pu3(0);
+Param pu4(0);
+Param pu5(0);
+Param pu6(0);
+Param pu7(0);
+Param pu8(0);
+Param pu9(0);
+Data b0(262144, 2); Data b1(262144, 2); Data b2(262144, 2); Data b3(262144, 2); Data b4(262144, 2); Data b6(262144, 2);
+History now(0);
+History lph(0);
+History cs(0);
+History pend(0);
+History ltrg(0);
+History lqz(-1);
+History p0(0);
+History lpl(0);
+History lkey(-1);
+History free(0);
+History lbin(-1);
+History pin(0);
+History pout(0);
+History mxs(1);
+History lvs(1);
+History mfs(1);
+History mg(0);
+History m1(0);
+History m2(0);
+History m3(0);
+History m4(0);
+History evs(0);
+History rsel(-1);
+History on0(0);
+History id0(-1);
+History a0(0);
+History tg00(0);
+History age0(0);
+History len0(1);
+History key0(0);
+History c00(0);
+History c10(0);
+History c20(0);
+History c30(0);
+History fg0(0);
+History fm0(0);
+History f10(0);
+History f20(0);
+History f30(0);
+History f40(0);
+History gl0(0);
+History gr0(0);
+History mx0(0);
+History tl0(0);
+History tr0(0);
+History tm0(0);
+History nl0(1);
+History rt(0);
+History rd(4800);
+History rk(0);
+History rg(0);
+History rs(0);
+History rdec(0);
+History rpit(0);
+History racc(0);
+History rgs(0);
+History rbase(4800);
+History hA0(0);
+History sA0(0);
+History hB0(0);
+History sB0(0);
+History xf0(0);
+History xd0(0);
+History on1(0);
+History id1(-1);
+History a1(0);
+History tg01(0);
+History age1(0);
+History len1(1);
+History key1(0);
+History c01(0);
+History c11(0);
+History c21(0);
+History c31(0);
+History fg1(0);
+History fm1(0);
+History f11(0);
+History f21(0);
+History f31(0);
+History f41(0);
+History gl1(0);
+History gr1(0);
+History mx1(0);
+History tl1(0);
+History tr1(0);
+History tm1(0);
+History nl1(1);
+History ut(0);
+History ud(4800);
+History uam(0);
+History urg(0);
+History urv(0);
+History uk(0);
+History hA1(0);
+History sA1(0);
+History hB1(0);
+History sB1(0);
+History xf1(0);
+History xd1(0);
+History on2(0);
+History id2(-1);
+History a2(0);
+History tg02(0);
+History age2(0);
+History len2(1);
+History key2(0);
+History c02(0);
+History c12(0);
+History c22(0);
+History c32(0);
+History fg2(0);
+History fm2(0);
+History f12(0);
+History f22(0);
+History f32(0);
+History f42(0);
+History gl2(0);
+History gr2(0);
+History mx2(0);
+History tl2(0);
+History tr2(0);
+History tm2(0);
+History nl2(1);
+History tv(0);
+History ta(0);
+History tb(0);
+History tpa(0);
+History tpb(0);
+History tsp(0);
+History tgr(4800);
+History tji(0);
+History trt(0);
+History on3(0);
+History id3(-1);
+History a3(0);
+History tg03(0);
+History age3(0);
+History len3(1);
+History key3(0);
+History c03(0);
+History c13(0);
+History c23(0);
+History c33(0);
+History fg3(0);
+History fm3(0);
+History f13(0);
+History f23(0);
+History f33(0);
+History f43(0);
+History gl3(0);
+History gr3(0);
+History mx3(0);
+History tl3(0);
+History tr3(0);
+History tm3(0);
+History nl3(1);
+History vt(0);
+History vd(4800);
+History vch(0);
+History vfd(0);
+History vrt(0);
+History vk(0);
+History hA3(0);
+History sA3(0);
+History hB3(0);
+History sB3(0);
+History xf3(0);
+History xd3(0);
+History on4(0);
+History id4(-1);
+History a4(0);
+History tg04(0);
+History age4(0);
+History len4(1);
+History key4(0);
+History c04(0);
+History c14(0);
+History c24(0);
+History c34(0);
+History fg4(0);
+History fm4(0);
+History f14(0);
+History f24(0);
+History f34(0);
+History f44(0);
+History gl4(0);
+History gr4(0);
+History mx4(0);
+History tl4(0);
+History tr4(0);
+History tm4(0);
+History nl4(1);
+History pp(0);
+History ptm(0);
+History pcv(0);
+History pmo(0);
+History pww(0);
+History pgs(0);
+History on5(0);
+History id5(-1);
+History a5(0);
+History tg05(0);
+History age5(0);
+History len5(1);
+History key5(0);
+History c05(0);
+History c15(0);
+History c25(0);
+History c35(0);
+History fg5(0);
+History fm5(0);
+History f15(0);
+History f25(0);
+History f35(0);
+History f45(0);
+History gl5(0);
+History gr5(0);
+History mx5(0);
+History tl5(0);
+History tr5(0);
+History tm5(0);
+History nl5(1);
+History gtm(0);
+History gd(4800);
+History gwi(0);
+History gsh(0);
+History gsw(0);
+History gk(0);
+History gev(0);
+History on6(0);
+History id6(-1);
+History a6(0);
+History tg06(0);
+History age6(0);
+History len6(1);
+History key6(0);
+History c06(0);
+History c16(0);
+History c26(0);
+History c36(0);
+History fg6(0);
+History fm6(0);
+History f16(0);
+History f26(0);
+History f36(0);
+History f46(0);
+History gl6(0);
+History gr6(0);
+History mx6(0);
+History tl6(0);
+History tr6(0);
+History tm6(0);
+History nl6(1);
+History dt(4800);
+History dtt(4800);
+History dfb(0);
+History dwi(0);
+History dta(0);
+History dst(0);
+History dql(1000000000);
+History dmax(0);
+History on7(0);
+History id7(-1);
+History a7(0);
+History tg07(0);
+History age7(0);
+History len7(1);
+History key7(0);
+History c07(0);
+History c17(0);
+History c27(0);
+History c37(0);
+History fg7(0);
+History fm7(0);
+History f17(0);
+History f27(0);
+History f37(0);
+History f47(0);
+History gl7(0);
+History gr7(0);
+History mx7(0);
+History tl7(0);
+History tr7(0);
+History tm7(0);
+History nl7(1);
+History oa(0);
+History oc(0);
+History oty(0);
+History oto(0);
+History obi(0);
+History o1(0);
+History o2(0);
+History oz(0);
+History oy(0);
+History ozr(0);
+History oyr(0);
+History on8(0);
+History id8(-1);
+History a8(0);
+History tg08(0);
+History age8(0);
+History len8(1);
+History key8(0);
+History c08(0);
+History c18(0);
+History c28(0);
+History c38(0);
+History fg8(0);
+History fm8(0);
+History f18(0);
+History f28(0);
+History f38(0);
+History f48(0);
+History gl8(0);
+History gr8(0);
+History mx8(0);
+History tl8(0);
+History tr8(0);
+History tm8(0);
+History nl8(1);
+History cp(0);
+History cr(0);
+History cq(4800);
+History cj(0);
+History cs1(0);
+History cl(0);
+History cz(0);
+History cl0(0);
+History cz0(0);
+History on9(0);
+History id9(-1);
+History a9(0);
+History tg09(0);
+History age9(0);
+History len9(1);
+History key9(0);
+History c09(0);
+History c19(0);
+History c29(0);
+History c39(0);
+History fg9(0);
+History fm9(0);
+History f19(0);
+History f29(0);
+History f39(0);
+History f49(0);
+History gl9(0);
+History gr9(0);
+History mx9(0);
+History tl9(0);
+History tr9(0);
+History tm9(0);
+History nl9(1);
+History np(0);
+History nf(0);
+History nde(0);
+History nsw(0);
+History nst(0);
+
+now = now + 1; wi = now - 262144 * floor(now / 262144);
+xl = in1; xr = in2; inl = in1; inr = in2;
+tick = 0; if (now - 32 * floor(now / 32) < 0.5) { tick = 1; }
+fd = 0.002 * samplerate; kfd = 1 / fd; ksm = 1 - exp(-1500 / samplerate);
+spb = samplerate * 60 / clamp(tempo, 20, 999); spst = spb * stb;
+
+// ---------- position: the phase gives the precision, bt only the number of the beat
+
+beats = bt;
+
+ps = beats / stb + 0.0000001;
+if (trg != ltrg) { pend = 1; ltrg = trg; }
+rdy = 1;
+if (play > 0.5 && qz > 0) { qn = floor(beats / qz + 0.0000001); rdy = 0; if (qn != lqz) { rdy = 1; } lqz = qn; } else { lqz = -1; }
+if (play > 0.5 && lpl < 0.5) { pend = 1; rdy = 1; }
+lpl = play;
+if (rdy > 0.5 && (pend > 0.5 || cs != sc)) { cs = sc; pend = 0; p0 = floor(ps + 0.02); }
+org = ofs; if (loop < 0.5) { org = p0; }
+rel = ps - org; cyc = floor(rel / steps); stp = clamp(floor(rel - cyc * steps), 0, 15); pos = rel - cyc * steps;
+po = 0; if (play > 0.5 && pat > 0.5) { po = 1; }
+if (loop < 0.5 && (cyc > 0.5 || cyc < -0.5)) { po = 0; }
+if (gated > 0.5 && held < 0.5) { po = 0; }
+if (play < 0.5) { free = free + 1 / spst; if (free >= steps) { free = 0; } pos = free; stp = -1; }
+
+// ---------- new step (or an edit): the lanes
+nw0 = 0; nw1 = 0; nw2 = 0; nw3 = 0; nw4 = 0; nw5 = 0; nw6 = 0; nw7 = 0; nw8 = 0; nw9 = 0;
+skey = (cyc * 16 + stp) * 16 + cs + rev * 0.0001;
+if (skey != lkey && stp >= 0) {
+
+	b = ((cs * 11 + 10) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 235); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	rsel = -1;
+	if (lo > 0.5) {
+		wt = 0; pb = (cs * 11 + 10) * 10;
+		for (i = 0; i < 10; i += 1) { wv = peek(par, pb + i, 0); wt = wt + wv; }
+		wh = hash(bid * 0.613 + seed * 0.177 + 99) * wt; wa = 0;
+		for (i = 0; i < 10; i += 1) { wv = peek(par, pb + i, 0); wb = wa + wv; if (wv > 0 && wh >= wa && wh < wb) { rsel = i; } wa = wb; }
+	}
+	rbid = bid; rlen = ll;
+	
+	b = ((cs * 11 + 0) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 5); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 0) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on0 < 0.5 || bid != id0) { nw0 = 1; id0 = bid; nl0 = ll; } }
+	on0 = lo;
+	b = ((cs * 11 + 1) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 28); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 1) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on1 < 0.5 || bid != id1) { nw1 = 1; id1 = bid; nl1 = ll; } }
+	on1 = lo;
+	b = ((cs * 11 + 2) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 51); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 2) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on2 < 0.5 || bid != id2) { nw2 = 1; id2 = bid; nl2 = ll; } }
+	on2 = lo;
+	b = ((cs * 11 + 3) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 74); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 3) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on3 < 0.5 || bid != id3) { nw3 = 1; id3 = bid; nl3 = ll; } }
+	on3 = lo;
+	b = ((cs * 11 + 4) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 97); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 4) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on4 < 0.5 || bid != id4) { nw4 = 1; id4 = bid; nl4 = ll; } }
+	on4 = lo;
+	b = ((cs * 11 + 5) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 120); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 5) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on5 < 0.5 || bid != id5) { nw5 = 1; id5 = bid; nl5 = ll; } }
+	on5 = lo;
+	b = ((cs * 11 + 6) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 143); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 6) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on6 < 0.5 || bid != id6) { nw6 = 1; id6 = bid; nl6 = ll; } }
+	on6 = lo;
+	b = ((cs * 11 + 7) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 166); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 7) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on7 < 0.5 || bid != id7) { nw7 = 1; id7 = bid; nl7 = ll; } }
+	on7 = lo;
+	b = ((cs * 11 + 8) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 189); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 8) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on8 < 0.5 || bid != id8) { nw8 = 1; id8 = bid; nl8 = ll; } }
+	on8 = lo;
+	b = ((cs * 11 + 9) * 16 + stp) * 4; lo = peek(dat, b, 0); lf = peek(dat, b + 1, 0); ll = peek(dat, b + 2, 0);
+	bid = cyc * 16 + stp - lf; hh = hash(bid * 0.917 + seed * 0.311 + 212); if (lo > 0.5 && hh >= chance) { lo = 0; }
+	if (lo < 0.5 && rsel == 9) { lo = 1; bid = rbid + 0.5; ll = rlen; }
+	if (lo > 0.5) { if (on9 < 0.5 || bid != id9) { nw9 = 1; id9 = bid; nl9 = ll; } }
+	on9 = lo;
+}
+lkey = skey;
+
+// ---------- Retrig
+
+tg = max(on0 * po, pu0); if (solo >= 0 && solo != 0) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg00 < 0.5 || (nw0 > 0.5 && pu0 < 0.5))) { st1 = 1; }
+tg00 = tg;
+if (a0 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age0 = 0; key0 = id0 * 1.37 + seed * 0.713 + 0; len0 = max(1, nl0 * spst);
+		if (pu0 > 0.5) { len0 = 2 * spb; key0 = now * 0.0137; }
+		c00 = hash(key0 + 1) - 0.5; c10 = hash(key0 + 2) - 0.5; c20 = hash(key0 + 3) - 0.5; c30 = hash(key0 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 0) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c00, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c10, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c20, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c30, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		dv = peek(par, 1760 + floor(v0 * 13 + 0.5), 0); rbase = dv * spb; rdec = 1 - v1 * 0.6; rpit = floor((v2 - 0.5) * 24 + 0.5); racc = pow(2, (0.5 - v3) * 1.2);
+		fm0 = 0; fc = 1000;
+		if (v4 < -0.02) { fm0 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm0 = 2; fc = 20 * pow(500, v4); }
+		fg0 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl0 = vg * min(1, 2 - 2 * v5); tr0 = vg * min(1, 2 * v5); tm0 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a0 <= 0) { gl0 = tl0; gr0 = tr0; mx0 = tm0; f10 = 0; f20 = 0; f30 = 0; f40 = 0; }
+		rt = 0; rd = rbase; rk = 0; rg = 1; rgs = 1; rs = now; hB0 = hA0; sB0 = sA0; hA0 = now; sA0 = 1; xf0 = 1; xd0 = 1 / max(1, fd);
+	}
+	wl = xl; wr = xr;
+	if (age0 < 262080) { poke(b0, xl, wi, 0); poke(b0, xr, wi, 1); }
+	if (rt >= rd) {
+		rt = rt - rd; rk = rk + 1; rd = clamp(rd * racc, 0.002 * samplerate, 131072); rg = rg * rdec;
+		ra = pow(2, clamp(rpit * rk, -48, 36) / 12);
+		hB0 = hA0; sB0 = sA0; hA0 = rs; sA0 = ra; xf0 = 1; xd0 = 1 / max(1, fd);
+	}
+	rt = rt + 1;
+	hA0 = clamp(hA0, now - 262128, now);
+	qi = floor(hA0); qf = hA0 - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b0, q0, 0); yb = peek(b0, q1, 0); wl = ya + qf * (yb - ya);
+	ya = peek(b0, q0, 1); yb = peek(b0, q1, 1); wr = ya + qf * (yb - ya);
+	hA0 = hA0 + sA0;
+	if (xf0 > 0) {
+		hB0 = clamp(hB0, now - 262128, now);
+	qi = floor(hB0); qf = hB0 - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b0, q0, 0); yb = peek(b0, q1, 0); vl = ya + qf * (yb - ya);
+	ya = peek(b0, q0, 1); yb = peek(b0, q1, 1); vr = ya + qf * (yb - ya);
+		hB0 = hB0 + sB0;
+		wl = wl + xf0 * (vl - wl); wr = wr + xf0 * (vr - wr);
+		xf0 = max(0, xf0 - xd0);
+	}
+	rgs = rgs + (rg - rgs) * ksm; wl = wl * rgs; wr = wr * rgs;
+	if (fm0 > 0.5) {
+		fk = 1 / (1 + fg0 * (fg0 + 1.2));
+		h0 = (wl - (1.2 + fg0) * f10 - f20) * fk; bb = fg0 * h0 + f10; f10 = fg0 * h0 + bb; lw = fg0 * bb + f20; f20 = fg0 * bb + lw;
+		if (fm0 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg0) * f30 - f40) * fk; bb = fg0 * h0 + f30; f30 = fg0 * h0 + bb; lw = fg0 * bb + f40; f40 = fg0 * bb + lw;
+		if (fm0 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl0 = gl0 + (tl0 - gl0) * 0.005; gr0 = gr0 + (tr0 - gr0) * 0.005; mx0 = mx0 + (tm0 - mx0) * 0.005;
+	if (tg > 0.5) { a0 = min(1, a0 + kfd); } else { a0 = max(0, a0 - kfd); }
+	ma = a0 * mx0; xl = xl + ma * (wl * gl0 - xl); xr = xr + ma * (wr * gr0 - xr);
+	age0 = age0 + 1;
+}
+
+out3 = max(abs(xl), abs(xr));
+// ---------- Shuffle
+poke(b1, xl, wi, 0); poke(b1, xr, wi, 1);
+tg = max(on1 * po, pu1); if (solo >= 0 && solo != 1) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg01 < 0.5 || (nw1 > 0.5 && pu1 < 0.5))) { st1 = 1; }
+tg01 = tg;
+if (a1 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age1 = 0; key1 = id1 * 1.37 + seed * 0.713 + 11; len1 = max(1, nl1 * spst);
+		if (pu1 > 0.5) { len1 = 2 * spb; key1 = now * 0.0137; }
+		c01 = hash(key1 + 1) - 0.5; c11 = hash(key1 + 2) - 0.5; c21 = hash(key1 + 3) - 0.5; c31 = hash(key1 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 1) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c01, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c11, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c21, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c31, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		dv = peek(par, 1760 + floor(v0 * 13 + 0.5), 0); ud = dv * spb; uam = v1; urg = 1 + floor(v2 * 15 + 0.5); urv = v3;
+		fm1 = 0; fc = 1000;
+		if (v4 < -0.02) { fm1 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm1 = 2; fc = 20 * pow(500, v4); }
+		fg1 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl1 = vg * min(1, 2 - 2 * v5); tr1 = vg * min(1, 2 * v5); tm1 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a1 <= 0) { gl1 = tl1; gr1 = tr1; mx1 = tm1; f11 = 0; f21 = 0; f31 = 0; f41 = 0; }
+		ut = ud; uk = 0; hA1 = now; sA1 = 1; xf1 = 0;
+	}
+	wl = xl; wr = xr;
+	if (ut >= ud) {
+		ut = ut - ud; if (ut >= ud) { ut = 0; }
+		uk = uk + 1; h1 = hash(key1 + uk * 3.1); h2 = hash(key1 + uk * 5.3 + 7); h3 = hash(key1 + uk * 7.7 + 13);
+		un = 1 + floor(h2 * urg * 0.9999);
+		up = now; ur = 1;
+		if (h1 < uam) { up = now - min(floor(un * ud), 258048); if (h3 < urv) { up = min(now, up + floor(ud)); ur = -1; } }
+		hB1 = hA1; sB1 = sA1; hA1 = up; sA1 = ur; xf1 = 1; xd1 = 1 / max(1, fd);
+	}
+	ut = ut + 1;
+	hA1 = clamp(hA1, now - 262128, now);
+	qi = floor(hA1); qf = hA1 - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b1, q0, 0); yb = peek(b1, q1, 0); wl = ya + qf * (yb - ya);
+	ya = peek(b1, q0, 1); yb = peek(b1, q1, 1); wr = ya + qf * (yb - ya);
+	hA1 = hA1 + sA1;
+	if (xf1 > 0) {
+		hB1 = clamp(hB1, now - 262128, now);
+	qi = floor(hB1); qf = hB1 - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b1, q0, 0); yb = peek(b1, q1, 0); vl = ya + qf * (yb - ya);
+	ya = peek(b1, q0, 1); yb = peek(b1, q1, 1); vr = ya + qf * (yb - ya);
+		hB1 = hB1 + sB1;
+		wl = wl + xf1 * (vl - wl); wr = wr + xf1 * (vr - wr);
+		xf1 = max(0, xf1 - xd1);
+	}
+	if (fm1 > 0.5) {
+		fk = 1 / (1 + fg1 * (fg1 + 1.2));
+		h0 = (wl - (1.2 + fg1) * f11 - f21) * fk; bb = fg1 * h0 + f11; f11 = fg1 * h0 + bb; lw = fg1 * bb + f21; f21 = fg1 * bb + lw;
+		if (fm1 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg1) * f31 - f41) * fk; bb = fg1 * h0 + f31; f31 = fg1 * h0 + bb; lw = fg1 * bb + f41; f41 = fg1 * bb + lw;
+		if (fm1 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl1 = gl1 + (tl1 - gl1) * 0.005; gr1 = gr1 + (tr1 - gr1) * 0.005; mx1 = mx1 + (tm1 - mx1) * 0.005;
+	if (tg > 0.5) { a1 = min(1, a1 + kfd); } else { a1 = max(0, a1 - kfd); }
+	ma = a1 * mx1; xl = xl + ma * (wl * gl1 - xl); xr = xr + ma * (wr * gr1 - xr);
+	age1 = age1 + 1;
+}
+
+out4 = max(abs(xl), abs(xr));
+// ---------- Stretch
+poke(b2, xl, wi, 0); poke(b2, xr, wi, 1);
+tg = max(on2 * po, pu2); if (solo >= 0 && solo != 2) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg02 < 0.5 || (nw2 > 0.5 && pu2 < 0.5))) { st1 = 1; }
+tg02 = tg;
+if (a2 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age2 = 0; key2 = id2 * 1.37 + seed * 0.713 + 22; len2 = max(1, nl2 * spst);
+		if (pu2 > 0.5) { len2 = 2 * spb; key2 = now * 0.0137; }
+		c02 = hash(key2 + 1) - 0.5; c12 = hash(key2 + 2) - 0.5; c22 = hash(key2 + 3) - 0.5; c32 = hash(key2 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 2) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c02, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c12, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c22, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c32, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		tsp = v0; tgr = 0.01 * pow(20, v1) * samplerate; tji = v2; trt = pow(2, floor((v3 - 0.5) * 24 + 0.5) / 12);
+		fm2 = 0; fc = 1000;
+		if (v4 < -0.02) { fm2 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm2 = 2; fc = 20 * pow(500, v4); }
+		fg2 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl2 = vg * min(1, 2 - 2 * v5); tr2 = vg * min(1, 2 * v5); tm2 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a2 <= 0) { gl2 = tl2; gr2 = tr2; mx2 = tm2; f12 = 0; f22 = 0; f32 = 0; f42 = 0; }
+		tv = now; tpa = 0.5; tpb = 0; ta = now - max(0, trt - 1) * tgr * 0.5; tb = now - max(0, trt - 1) * tgr;
+	}
+	wl = xl; wr = xr;
+	tn = abs(noise());
+	if (tpa >= 1) { tpa = tpa - 1; ta = tv - max(0, trt - 1) * tgr - tji * tn * tgr * 2; }
+	if (tpb >= 1) { tpb = tpb - 1; tb = tv - max(0, trt - 1) * tgr - tji * tn * tgr * 2; }
+	ta = clamp(ta, now - 262128, now); tb = clamp(tb, now - 262128, now);
+	qi = floor(ta); qf = ta - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b2, q0, 0); yb = peek(b2, q1, 0); wl = ya + qf * (yb - ya);
+	ya = peek(b2, q0, 1); yb = peek(b2, q1, 1); wr = ya + qf * (yb - ya);
+	qi = floor(tb); qf = tb - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b2, q0, 0); yb = peek(b2, q1, 0); vl = ya + qf * (yb - ya);
+	ya = peek(b2, q0, 1); yb = peek(b2, q1, 1); vr = ya + qf * (yb - ya);
+	tw = 0.5 - 0.5 * cos(twopi * tpa); tz = 0.5 - 0.5 * cos(twopi * tpb); tq = 1 / max(0.5, tw + tz);
+	wl = (wl * tw + vl * tz) * tq; wr = (wr * tw + vr * tz) * tq;
+	ta = ta + trt; tb = tb + trt; tpa = tpa + 1 / tgr; tpb = tpb + 1 / tgr;
+	tv = max(tv + tsp, now - 196608);
+	if (fm2 > 0.5) {
+		fk = 1 / (1 + fg2 * (fg2 + 1.2));
+		h0 = (wl - (1.2 + fg2) * f12 - f22) * fk; bb = fg2 * h0 + f12; f12 = fg2 * h0 + bb; lw = fg2 * bb + f22; f22 = fg2 * bb + lw;
+		if (fm2 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg2) * f32 - f42) * fk; bb = fg2 * h0 + f32; f32 = fg2 * h0 + bb; lw = fg2 * bb + f42; f42 = fg2 * bb + lw;
+		if (fm2 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl2 = gl2 + (tl2 - gl2) * 0.005; gr2 = gr2 + (tr2 - gr2) * 0.005; mx2 = mx2 + (tm2 - mx2) * 0.005;
+	if (tg > 0.5) { a2 = min(1, a2 + kfd); } else { a2 = max(0, a2 - kfd); }
+	ma = a2 * mx2; xl = xl + ma * (wl * gl2 - xl); xr = xr + ma * (wr * gr2 - xr);
+	age2 = age2 + 1;
+}
+
+out5 = max(abs(xl), abs(xr));
+// ---------- Reverse
+poke(b3, xl, wi, 0); poke(b3, xr, wi, 1);
+tg = max(on3 * po, pu3); if (solo >= 0 && solo != 3) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg03 < 0.5 || (nw3 > 0.5 && pu3 < 0.5))) { st1 = 1; }
+tg03 = tg;
+if (a3 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age3 = 0; key3 = id3 * 1.37 + seed * 0.713 + 33; len3 = max(1, nl3 * spst);
+		if (pu3 > 0.5) { len3 = 2 * spb; key3 = now * 0.0137; }
+		c03 = hash(key3 + 1) - 0.5; c13 = hash(key3 + 2) - 0.5; c23 = hash(key3 + 3) - 0.5; c33 = hash(key3 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 3) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c03, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c13, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c23, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c33, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		dv = peek(par, 1760 + floor(v0 * 13 + 0.5), 0); vd = dv * spb; vch = v1; vfd = 0.001 * pow(50, v2) * samplerate; vrt = pow(2, floor((v3 - 0.5) * 24 + 0.5) / 12);
+		fm3 = 0; fc = 1000;
+		if (v4 < -0.02) { fm3 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm3 = 2; fc = 20 * pow(500, v4); }
+		fg3 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl3 = vg * min(1, 2 - 2 * v5); tr3 = vg * min(1, 2 * v5); tm3 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a3 <= 0) { gl3 = tl3; gr3 = tr3; mx3 = tm3; f13 = 0; f23 = 0; f33 = 0; f43 = 0; }
+		vt = vd; vk = 0; hA3 = now; sA3 = 1; xf3 = 0;
+	}
+	wl = xl; wr = xr;
+	if (vt >= vd) {
+		vt = vt - vd; if (vt >= vd) { vt = 0; }
+		vk = vk + 1; h1 = hash(key3 + vk * 3.7); vr1 = 1; if (h1 < vch) { vr1 = -vrt; }
+		hB3 = hA3; sB3 = sA3; hA3 = now; sA3 = vr1; xf3 = 1; xd3 = 1 / max(1, min(vfd, vd * 0.5));
+	}
+	vt = vt + 1;
+	hA3 = clamp(hA3, now - 262128, now);
+	qi = floor(hA3); qf = hA3 - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b3, q0, 0); yb = peek(b3, q1, 0); wl = ya + qf * (yb - ya);
+	ya = peek(b3, q0, 1); yb = peek(b3, q1, 1); wr = ya + qf * (yb - ya);
+	hA3 = hA3 + sA3;
+	if (xf3 > 0) {
+		hB3 = clamp(hB3, now - 262128, now);
+	qi = floor(hB3); qf = hB3 - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b3, q0, 0); yb = peek(b3, q1, 0); vl = ya + qf * (yb - ya);
+	ya = peek(b3, q0, 1); yb = peek(b3, q1, 1); vr = ya + qf * (yb - ya);
+		hB3 = hB3 + sB3;
+		wl = wl + xf3 * (vl - wl); wr = wr + xf3 * (vr - wr);
+		xf3 = max(0, xf3 - xd3);
+	}
+	if (fm3 > 0.5) {
+		fk = 1 / (1 + fg3 * (fg3 + 1.2));
+		h0 = (wl - (1.2 + fg3) * f13 - f23) * fk; bb = fg3 * h0 + f13; f13 = fg3 * h0 + bb; lw = fg3 * bb + f23; f23 = fg3 * bb + lw;
+		if (fm3 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg3) * f33 - f43) * fk; bb = fg3 * h0 + f33; f33 = fg3 * h0 + bb; lw = fg3 * bb + f43; f43 = fg3 * bb + lw;
+		if (fm3 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl3 = gl3 + (tl3 - gl3) * 0.005; gr3 = gr3 + (tr3 - gr3) * 0.005; mx3 = mx3 + (tm3 - mx3) * 0.005;
+	if (tg > 0.5) { a3 = min(1, a3 + kfd); } else { a3 = max(0, a3 - kfd); }
+	ma = a3 * mx3; xl = xl + ma * (wl * gl3 - xl); xr = xr + ma * (wr * gr3 - xr);
+	age3 = age3 + 1;
+}
+
+out6 = max(abs(xl), abs(xr));
+// ---------- Tape
+
+tg = max(on4 * po, pu4); if (solo >= 0 && solo != 4) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg04 < 0.5 || (nw4 > 0.5 && pu4 < 0.5))) { st1 = 1; }
+tg04 = tg;
+if (a4 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age4 = 0; key4 = id4 * 1.37 + seed * 0.713 + 44; len4 = max(1, nl4 * spst);
+		if (pu4 > 0.5) { len4 = 2 * spb; key4 = now * 0.0137; }
+		c04 = hash(key4 + 1) - 0.5; c14 = hash(key4 + 2) - 0.5; c24 = hash(key4 + 3) - 0.5; c34 = hash(key4 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 4) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c04, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c14, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c24, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c34, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		ptm = 0.05 + 0.95 * v0; pcv = pow(4, v1 * 2 - 1); pmo = floor(v2 * 2 + 0.5); pww = v3 * 0.12;
+		fm4 = 0; fc = 1000;
+		if (v4 < -0.02) { fm4 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm4 = 2; fc = 20 * pow(500, v4); }
+		fg4 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl4 = vg * min(1, 2 - 2 * v5); tr4 = vg * min(1, 2 * v5); tm4 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a4 <= 0) { gl4 = tl4; gr4 = tr4; mx4 = tm4; f14 = 0; f24 = 0; f34 = 0; f44 = 0; }
+		pp = now; pgs = 1; if (pmo > 0.5 && pmo < 1.5) { pgs = 0; }
+	}
+	wl = xl; wr = xr;
+	poke(b4, xl, wi, 0); poke(b4, xr, wi, 1);
+	puu = clamp(age4 / max(1, ptm * len4), 0, 1); pr = 0;
+	if (pmo < 0.5) { pr = 1 - pow(puu, pcv); }
+	else {
+		if (pmo < 1.5) { pr = pow(puu, pcv); }
+		else { if (puu < 0.5) { pr = 1 - pow(puu * 2, pcv); } else { pr = pow(puu * 2 - 1, pcv); } }
+	}
+	pr = pr * (1 + pww * sin(twopi * 3.1 * age4 / samplerate));
+	pp = clamp(pp, now - 262128, now);
+	qi = floor(pp); qf = pp - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b4, q0, 0); yb = peek(b4, q1, 0); wl = ya + qf * (yb - ya);
+	ya = peek(b4, q0, 1); yb = peek(b4, q1, 1); wr = ya + qf * (yb - ya);
+	pp = pp + pr; pgs = pgs + (min(1, pr * 8) - pgs) * ksm; wl = wl * pgs; wr = wr * pgs;
+	if (fm4 > 0.5) {
+		fk = 1 / (1 + fg4 * (fg4 + 1.2));
+		h0 = (wl - (1.2 + fg4) * f14 - f24) * fk; bb = fg4 * h0 + f14; f14 = fg4 * h0 + bb; lw = fg4 * bb + f24; f24 = fg4 * bb + lw;
+		if (fm4 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg4) * f34 - f44) * fk; bb = fg4 * h0 + f34; f34 = fg4 * h0 + bb; lw = fg4 * bb + f44; f44 = fg4 * bb + lw;
+		if (fm4 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl4 = gl4 + (tl4 - gl4) * 0.005; gr4 = gr4 + (tr4 - gr4) * 0.005; mx4 = mx4 + (tm4 - mx4) * 0.005;
+	if (tg > 0.5) { a4 = min(1, a4 + kfd); } else { a4 = max(0, a4 - kfd); }
+	ma = a4 * mx4; xl = xl + ma * (wl * gl4 - xl); xr = xr + ma * (wr * gr4 - xr);
+	age4 = age4 + 1;
+}
+
+out7 = max(abs(xl), abs(xr));
+// ---------- Gate
+
+tg = max(on5 * po, pu5); if (solo >= 0 && solo != 5) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg05 < 0.5 || (nw5 > 0.5 && pu5 < 0.5))) { st1 = 1; }
+tg05 = tg;
+if (a5 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age5 = 0; key5 = id5 * 1.37 + seed * 0.713 + 55; len5 = max(1, nl5 * spst);
+		if (pu5 > 0.5) { len5 = 2 * spb; key5 = now * 0.0137; }
+		c05 = hash(key5 + 1) - 0.5; c15 = hash(key5 + 2) - 0.5; c25 = hash(key5 + 3) - 0.5; c35 = hash(key5 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 5) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c05, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c15, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c25, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c35, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		dv = peek(par, 1760 + floor(v0 * 13 + 0.5), 0); gd = dv * spb; gwi = 0.05 + 0.95 * v1; gsh = v2; gsw = v3 * 0.5;
+		fm5 = 0; fc = 1000;
+		if (v4 < -0.02) { fm5 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm5 = 2; fc = 20 * pow(500, v4); }
+		fg5 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl5 = vg * min(1, 2 - 2 * v5); tr5 = vg * min(1, 2 * v5); tm5 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a5 <= 0) { gl5 = tl5; gr5 = tr5; mx5 = tm5; f15 = 0; f25 = 0; f35 = 0; f45 = 0; }
+		gtm = 0; gk = 0; gev = 1;
+	}
+	wl = xl; wr = xr;
+	if (gtm >= gd) { gtm = gtm - gd; if (gtm >= gd) { gtm = 0; } gk = 1 - gk; }
+	gp = gtm / gd - gk * gsw; go = 0;
+	if (gp >= 0 && gp < gwi) { go = 1 - gsh * gp / gwi; }
+	gev = gev + (go - gev) * ksm; gtm = gtm + 1; wl = xl * gev; wr = xr * gev;
+	if (fm5 > 0.5) {
+		fk = 1 / (1 + fg5 * (fg5 + 1.2));
+		h0 = (wl - (1.2 + fg5) * f15 - f25) * fk; bb = fg5 * h0 + f15; f15 = fg5 * h0 + bb; lw = fg5 * bb + f25; f25 = fg5 * bb + lw;
+		if (fm5 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg5) * f35 - f45) * fk; bb = fg5 * h0 + f35; f35 = fg5 * h0 + bb; lw = fg5 * bb + f45; f45 = fg5 * bb + lw;
+		if (fm5 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl5 = gl5 + (tl5 - gl5) * 0.005; gr5 = gr5 + (tr5 - gr5) * 0.005; mx5 = mx5 + (tm5 - mx5) * 0.005;
+	if (tg > 0.5) { a5 = min(1, a5 + kfd); } else { a5 = max(0, a5 - kfd); }
+	ma = a5 * mx5; xl = xl + ma * (wl * gl5 - xl); xr = xr + ma * (wr * gr5 - xr);
+	age5 = age5 + 1;
+}
+
+out8 = max(abs(xl), abs(xr));
+// ---------- Delay
+
+tg = max(on6 * po, pu6); if (solo >= 0 && solo != 6) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg06 < 0.5 || (nw6 > 0.5 && pu6 < 0.5))) { st1 = 1; }
+tg06 = tg;
+if (a6 > 0 || tg > 0 || dql < dmax) {
+	if (st1 > 0.5) {
+		age6 = 0; key6 = id6 * 1.37 + seed * 0.713 + 66; len6 = max(1, nl6 * spst);
+		if (pu6 > 0.5) { len6 = 2 * spb; key6 = now * 0.0137; }
+		c06 = hash(key6 + 1) - 0.5; c16 = hash(key6 + 2) - 0.5; c26 = hash(key6 + 3) - 0.5; c36 = hash(key6 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 6) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c06, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c16, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c26, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c36, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		dv = peek(par, 1760 + floor(v0 * 13 + 0.5), 0); dtt = min(dv * spb, 258048); dfb = v1 * 0.95; dwi = v2; dta = v3;
+		dmax = min(12 * samplerate, dtt * (1 + 7 / max(0.05, -log(max(0.001, dfb)))));  if (dta < 0.005) { dmax = 0; }
+		fm6 = 0; fc = 1000;
+		if (v4 < -0.02) { fm6 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm6 = 2; fc = 20 * pow(500, v4); }
+		fg6 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl6 = vg * min(1, 2 - 2 * v5); tr6 = vg * min(1, 2 * v5); tm6 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a6 <= 0) { gl6 = tl6; gr6 = tr6; mx6 = tm6;  }
+		if (dql >= dmax) { dst = now; dt = dtt; } dql = 0;
+	}
+	wl = xl; wr = xr;
+	dt = dt + (dtt - dt) * 0.0005; dp = now - dt; yl = 0; yr = 0;
+	if (dp >= dst + 1) {
+	qi = floor(dp); qf = dp - qi; q0 = qi - 262144 * floor(qi / 262144); q1 = q0 + 1; if (q1 >= 262144) { q1 = 0; }
+	ya = peek(b6, q0, 0); yb = peek(b6, q1, 0); yl = ya + qf * (yb - ya);
+	ya = peek(b6, q0, 1); yb = peek(b6, q1, 1); yr = ya + qf * (yb - ya);
+	}
+	dl = xl * (1 - dwi) + (xl + xr) * 0.5 * dwi; dr = xr * (1 - dwi);
+	dl = dl * a6 + dfb * (yl * (1 - dwi) + yr * dwi); dr = dr * a6 + dfb * (yr * (1 - dwi) + yl * dwi);
+	dl = clamp(dl, -3, 3); dr = clamp(dr, -3, 3);
+	poke(b6, dl, wi, 0); poke(b6, dr, wi, 1);
+	dql = dql + 1; if (a6 > 0) { dql = 0; }
+	wl = yl; wr = yr;
+	if (fm6 > 0.5) {
+		fk = 1 / (1 + fg6 * (fg6 + 1.2));
+		h0 = (wl - (1.2 + fg6) * f16 - f26) * fk; bb = fg6 * h0 + f16; f16 = fg6 * h0 + bb; lw = fg6 * bb + f26; f26 = fg6 * bb + lw;
+		if (fm6 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg6) * f36 - f46) * fk; bb = fg6 * h0 + f36; f36 = fg6 * h0 + bb; lw = fg6 * bb + f46; f46 = fg6 * bb + lw;
+		if (fm6 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl6 = gl6 + (tl6 - gl6) * 0.005; gr6 = gr6 + (tr6 - gr6) * 0.005; mx6 = mx6 + (tm6 - mx6) * 0.005;
+	if (tg > 0.5) { a6 = min(1, a6 + kfd); } else { a6 = max(0, a6 - kfd); }
+	ma = (a6 + (1 - a6) * dta) * mx6; xl = xl + ma * wl * gl6; xr = xr + ma * wr * gr6;
+	age6 = age6 + 1;
+}
+
+out9 = max(abs(xl), abs(xr));
+// ---------- Drive
+
+tg = max(on7 * po, pu7); if (solo >= 0 && solo != 7) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg07 < 0.5 || (nw7 > 0.5 && pu7 < 0.5))) { st1 = 1; }
+tg07 = tg;
+if (a7 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age7 = 0; key7 = id7 * 1.37 + seed * 0.713 + 77; len7 = max(1, nl7 * spst);
+		if (pu7 > 0.5) { len7 = 2 * spb; key7 = now * 0.0137; }
+		c07 = hash(key7 + 1) - 0.5; c17 = hash(key7 + 2) - 0.5; c27 = hash(key7 + 3) - 0.5; c37 = hash(key7 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 7) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c07, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c17, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c27, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c37, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		oa = pow(10, v0 * 42 / 20); oc = pow(oa, -0.55); oty = floor(v1 * 3 + 0.5); oto = 1 - exp(-twopi * min(0.45 * samplerate, 400 * pow(50, v2)) / samplerate); obi = v3 * 0.8;
+		fm7 = 0; fc = 1000;
+		if (v4 < -0.02) { fm7 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm7 = 2; fc = 20 * pow(500, v4); }
+		fg7 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl7 = vg * min(1, 2 - 2 * v5); tr7 = vg * min(1, 2 * v5); tm7 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a7 <= 0) { gl7 = tl7; gr7 = tr7; mx7 = tm7; f17 = 0; f27 = 0; f37 = 0; f47 = 0; }
+		o1 = 0; o2 = 0;
+	}
+	wl = xl; wr = xr;
+	wl = shape(xl * oa + obi, oty); wr = shape(xr * oa + obi, oty);
+	oy = wl - oz + 0.9995 * oy; oz = wl; oyr = wr - ozr + 0.9995 * oyr; ozr = wr;
+	o1 = o1 + (oy - o1) * oto; o2 = o2 + (oyr - o2) * oto; wl = o1 * oc; wr = o2 * oc;
+	if (fm7 > 0.5) {
+		fk = 1 / (1 + fg7 * (fg7 + 1.2));
+		h0 = (wl - (1.2 + fg7) * f17 - f27) * fk; bb = fg7 * h0 + f17; f17 = fg7 * h0 + bb; lw = fg7 * bb + f27; f27 = fg7 * bb + lw;
+		if (fm7 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg7) * f37 - f47) * fk; bb = fg7 * h0 + f37; f37 = fg7 * h0 + bb; lw = fg7 * bb + f47; f47 = fg7 * bb + lw;
+		if (fm7 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl7 = gl7 + (tl7 - gl7) * 0.005; gr7 = gr7 + (tr7 - gr7) * 0.005; mx7 = mx7 + (tm7 - mx7) * 0.005;
+	if (tg > 0.5) { a7 = min(1, a7 + kfd); } else { a7 = max(0, a7 - kfd); }
+	ma = a7 * mx7; xl = xl + ma * (wl * gl7 - xl); xr = xr + ma * (wr * gr7 - xr);
+	age7 = age7 + 1;
+}
+
+out10 = max(abs(xl), abs(xr));
+// ---------- Crush
+
+tg = max(on8 * po, pu8); if (solo >= 0 && solo != 8) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg08 < 0.5 || (nw8 > 0.5 && pu8 < 0.5))) { st1 = 1; }
+tg08 = tg;
+if (a8 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age8 = 0; key8 = id8 * 1.37 + seed * 0.713 + 88; len8 = max(1, nl8 * spst);
+		if (pu8 > 0.5) { len8 = 2 * spb; key8 = now * 0.0137; }
+		c08 = hash(key8 + 1) - 0.5; c18 = hash(key8 + 2) - 0.5; c28 = hash(key8 + 3) - 0.5; c38 = hash(key8 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 8) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c08, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c18, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c28, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c38, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		cr = min(1, 200 * pow(240, v0) / samplerate); cq = pow(2, v1 * 15); cj = v2; cs1 = v3;
+		fm8 = 0; fc = 1000;
+		if (v4 < -0.02) { fm8 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm8 = 2; fc = 20 * pow(500, v4); }
+		fg8 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl8 = vg * min(1, 2 - 2 * v5); tr8 = vg * min(1, 2 * v5); tm8 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a8 <= 0) { gl8 = tl8; gr8 = tr8; mx8 = tm8; f18 = 0; f28 = 0; f38 = 0; f48 = 0; }
+		cp = 1; cl = xl; cz = xr;
+	}
+	wl = xl; wr = xr;
+	cn = noise(); cp = cp + cr * (1 + cj * cn * 0.95);
+	if (cp >= 1) { cp = cp - floor(cp); cl0 = cl; cz0 = cz; cl = floor(xl * cq + 0.5) / cq; cz = floor(xr * cq + 0.5) / cq; }
+	wl = cl + cs1 * (1 - cp) * (cl0 - cl); wr = cz + cs1 * (1 - cp) * (cz0 - cz);
+	if (fm8 > 0.5) {
+		fk = 1 / (1 + fg8 * (fg8 + 1.2));
+		h0 = (wl - (1.2 + fg8) * f18 - f28) * fk; bb = fg8 * h0 + f18; f18 = fg8 * h0 + bb; lw = fg8 * bb + f28; f28 = fg8 * bb + lw;
+		if (fm8 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg8) * f38 - f48) * fk; bb = fg8 * h0 + f38; f38 = fg8 * h0 + bb; lw = fg8 * bb + f48; f48 = fg8 * bb + lw;
+		if (fm8 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl8 = gl8 + (tl8 - gl8) * 0.005; gr8 = gr8 + (tr8 - gr8) * 0.005; mx8 = mx8 + (tm8 - mx8) * 0.005;
+	if (tg > 0.5) { a8 = min(1, a8 + kfd); } else { a8 = max(0, a8 - kfd); }
+	ma = a8 * mx8; xl = xl + ma * (wl * gl8 - xl); xr = xr + ma * (wr * gr8 - xr);
+	age8 = age8 + 1;
+}
+
+out11 = max(abs(xl), abs(xr));
+// ---------- Ring
+
+tg = max(on9 * po, pu9); if (solo >= 0 && solo != 9) { tg = 0; }
+st1 = 0;
+if (tg > 0.5 && (tg09 < 0.5 || (nw9 > 0.5 && pu9 < 0.5))) { st1 = 1; }
+tg09 = tg;
+if (a9 > 0 || tg > 0) {
+	if (st1 > 0.5) {
+		age9 = 0; key9 = id9 * 1.37 + seed * 0.713 + 99; len9 = max(1, nl9 * spst);
+		if (pu9 > 0.5) { len9 = 2 * spb; key9 = now * 0.0137; }
+		c09 = hash(key9 + 1) - 0.5; c19 = hash(key9 + 2) - 0.5; c29 = hash(key9 + 3) - 0.5; c39 = hash(key9 + 4) - 0.5;
+	}
+	if (tick > 0.5 || st1 > 0.5) {
+		pb = (cs * 11 + 9) * 10;
+		v0 = clamp(peek(par, pb, 0) + chaos * c09, 0, 1); v1 = clamp(peek(par, pb + 1, 0) + chaos * c19, 0, 1);
+		v2 = clamp(peek(par, pb + 2, 0) + chaos * c29, 0, 1); v3 = clamp(peek(par, pb + 3, 0) + chaos * c39, 0, 1);
+		v4 = peek(par, pb + 4, 0) * 2 - 1; v5 = peek(par, pb + 5, 0); v6 = peek(par, pb + 6, 0); v7 = peek(par, pb + 7, 0);
+		nf = pow(5000, v0); nde = v1; nsw = (v2 - 0.5) * 6; nst = v3 * 0.5;
+		fm9 = 0; fc = 1000;
+		if (v4 < -0.02) { fm9 = 1; fc = 60 * pow(333, 1 + v4); }
+		if (v4 > 0.02) { fm9 = 2; fc = 20 * pow(500, v4); }
+		fg9 = tan(pi * min(0.45, fc / samplerate));
+		vg = pow(10, (v6 * 36 - 24) / 20); tl9 = vg * min(1, 2 - 2 * v5); tr9 = vg * min(1, 2 * v5); tm9 = v7;
+	}
+	if (st1 > 0.5) {
+		if (a9 <= 0) { gl9 = tl9; gr9 = tr9; mx9 = tm9; f19 = 0; f29 = 0; f39 = 0; f49 = 0; }
+		np = 0.25;
+	}
+	wl = xl; wr = xr;
+	np = np + nf * pow(2, nsw * min(1, age9 / len9)) / samplerate; np = np - floor(np);
+	wl = xl * (1 - nde + nde * sin(twopi * np)); wr = xr * (1 - nde + nde * sin(twopi * (np + nst)));
+	if (fm9 > 0.5) {
+		fk = 1 / (1 + fg9 * (fg9 + 1.2));
+		h0 = (wl - (1.2 + fg9) * f19 - f29) * fk; bb = fg9 * h0 + f19; f19 = fg9 * h0 + bb; lw = fg9 * bb + f29; f29 = fg9 * bb + lw;
+		if (fm9 > 1.5) { wl = h0; } else { wl = lw; }
+		h0 = (wr - (1.2 + fg9) * f39 - f49) * fk; bb = fg9 * h0 + f39; f39 = fg9 * h0 + bb; lw = fg9 * bb + f49; f49 = fg9 * bb + lw;
+		if (fm9 > 1.5) { wr = h0; } else { wr = lw; }
+	}
+	gl9 = gl9 + (tl9 - gl9) * 0.005; gr9 = gr9 + (tr9 - gr9) * 0.005; mx9 = mx9 + (tm9 - mx9) * 0.005;
+	if (tg > 0.5) { a9 = min(1, a9 + kfd); } else { a9 = max(0, a9 - kfd); }
+	ma = a9 * mx9; xl = xl + ma * (wl * gl9 - xl); xr = xr + ma * (wr * gr9 - xr);
+	age9 = age9 + 1;
+}
+
+out12 = max(abs(xl), abs(xr));
+// ---------- output: filter of all the effects, dry/wet, level
+mfs = mfs + (mfil - mfs) * 0.002;
+if (mfs < 0.995) {
+	if (tick > 0.5) { mg = tan(pi * min(0.45, 80 * pow(250, mfs) / samplerate)); }
+	fk = 1 / (1 + mg * (mg + 1));
+	h0 = (xl - (1 + mg) * m1 - m2) * fk; bb = mg * h0 + m1; m1 = mg * h0 + bb; lw = mg * bb + m2; m2 = mg * bb + lw; xl = lw;
+	h0 = (xr - (1 + mg) * m3 - m4) * fk; bb = mg * h0 + m3; m3 = mg * h0 + bb; lw = mg * bb + m4; m4 = mg * bb + lw; xr = lw;
+}
+mxs = mxs + (mixp - mxs) * 0.002; lvs = lvs + (lev - lvs) * 0.002;
+outl = (inl + mxs * (xl - inl)) * lvs; outr = (inr + mxs * (xr - inr)) * lvs;
+
+// ---------- displays
+pin = max(pin, max(abs(inl), abs(inr))); pout = max(pout, max(abs(outl), abs(outr)));
+bin = clamp(floor(pos * 8), 0, 127);
+if (bin != lbin) { if (lbin >= 0) { poke(st, pin, 32 + lbin, 0); poke(st, pout, 160 + lbin, 0); } lbin = bin; pin = 0; pout = 0; }
+if (tick > 0.5) {
+	poke(st, stp, 0, 0); poke(st, cs, 1, 0); poke(st, po, 2, 0);
+	poke(st, a0, 4, 0); poke(st, a1, 5, 0); poke(st, a2, 6, 0); poke(st, a3, 7, 0); poke(st, a4, 8, 0); poke(st, a5, 9, 0); poke(st, a6, 10, 0); poke(st, a7, 11, 0); poke(st, a8, 12, 0); poke(st, a9, 13, 0);
+}
+out1 = outl; out2 = outr;
+out13 = pos; out14 = rsel; out15 = cyc;
