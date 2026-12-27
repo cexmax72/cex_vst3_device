@@ -29,8 +29,8 @@ Due modulatori insieme (Mod A e Mod B), ognuno con uno dei cinque motori e quatt
 | Fase | Cosa | Finita quando |
 |---|---|---|
 | 0. Prove | Plug-in minimi: CLAP con JUCE 9, uscita MIDI, clip trascinata, Launchpad, Roto-Control | Preparata; si chiude dopo le prove a mano su tutti i plug-in |
-| 1. Pilota | `Cex GrainDelay` e la libreria comune: pannello, snapshot, sync, prove automatiche | Costruito il 23/12/2026, suona come il device M4L; restano le prove a mano |
-| 2. Effetti | Dynamics, Filter, Reverb, ModalFx, CrossMod, Resonator, Granular, Spectral | Costruiti, da provare a mano: Cex Dynamics, Cex Filter e Cex Reverb il 23/12/2026, Cex ModalFx, Cex CrossMod, Cex Resonator, Cex Granular e Cex Spectral il 24/12/2026 |
+| 1. Pilota | `Cex GrainDelay` e la libreria comune: pannello, snapshot, sync, prove automatiche | Costruito il 23/12/2026, suona come il device M4L; provato a mano il 27/12/2026, ok |
+| 2. Effetti | Dynamics, Filter, Reverb, ModalFx, CrossMod, Resonator, Granular, Spectral | Fase finita, provati a mano il 27/12/2026, ok. Costruiti: Cex Dynamics, Cex Filter e Cex Reverb il 23/12/2026, Cex ModalFx, Cex CrossMod, Cex Resonator, Cex Granular e Cex Spectral il 24/12/2026 |
 | 3. Instrument con motore nostro | Modulazioni interne, poi TableOsc, Additive, Gendy, Pulsar, Terrain, Ambient | 6 instrument. Costruiti: modulazioni interne e Cex TableOsc (24/12/2026), Cex Additive, Cex Gendy, Cex Pulsar, Cex Terrain e Cex Ambient (25/12/2026) |
 | 4. Instrument da codice MIT | MacroVoice, Strings, ShapeOsc, ModalVoice, TideOsc, Wavetable, HarmOsc | 13 instrument. Costruiti: Cex MacroVoice, Cex Strings, Cex ShapeOsc, Cex ModalVoice, Cex TideOsc, Cex Wavetable e Cex HarmOsc (25/12/2026): fase finita |
 | 5. Batterie | OrbitDrum, amenbreak | 15 instrument. Costruiti: Cex OrbitDrum e Cex AmenBreak (26/12/2026) |

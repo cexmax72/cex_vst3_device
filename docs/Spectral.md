@@ -1,6 +1,6 @@
 # Cex Spectral
 
-Il suono viene smontato in uno spettro, cambiato e ricostruito. In più, gli ultimi quattro secondi si possono rileggere a qualunque velocità. VST3 e CLAP, interfaccia **Sonogram**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Il suono viene smontato in uno spettro, cambiato e ricostruito. In più, gli ultimi quattro secondi si possono rileggere a qualunque velocità. VST3 e CLAP, interfaccia **Sonogram**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Scrub sulla registrazione](img/Spectral_scrub.png)
 
@@ -54,4 +54,4 @@ Come nel device, **Pitch è approssimato**: le note possono scostarsi fino a cir
 - **`spectral_test`:** livello e allineamento a 44,1, 48, 96 e 192 kHz, Pitch, Quant, Freeze, i due spettri, Scrub, suono nel progetto anche a un'altra frequenza, snapshot, valori scritti a mano; valori a caso a quattro frequenze; clic e trascinamenti simulati sui comandi.
 - **Carico:** circa 3% di un core a 48 kHz, 5% a 192 kHz.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

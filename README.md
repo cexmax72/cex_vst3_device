@@ -2,19 +2,19 @@
 
 Versioni **VST3** e **CLAP** dei device Max for Live di [cex_m4l_device](https://github.com/cexmax72/cex_m4l_device), per usarli in Bitwig Studio e in Ableton Live senza Max.
 
-**Stato (26/12/2026):** tutti i 28 plug-in sono costruiti. Le prove a mano in Live e Bitwig si fanno alla fine, su tutti.
+**Stato (27/12/2026):** tutti i 28 plug-in sono costruiti. I nove effetti audio sono provati a mano e vanno bene; restano le prove su strumenti, drum machine e plug-in MIDI.
 
 | Plug-in | Tipo | Stato |
 |---|---|---|
-| [Cex GrainDelay](docs/GrainDelay.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex Dynamics](docs/Dynamics.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex Filter](docs/Filter.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex Reverb](docs/Reverb.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex ModalFx](docs/ModalFx.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex CrossMod](docs/CrossMod.md) | effetto, con sidechain | costruito, da provare in Live e Bitwig |
-| [Cex Resonator](docs/Resonator.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex Granular](docs/Granular.md) | effetto | costruito, da provare in Live e Bitwig |
-| [Cex Spectral](docs/Spectral.md) | effetto | costruito, da provare in Live e Bitwig |
+| [Cex GrainDelay](docs/GrainDelay.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex Dynamics](docs/Dynamics.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex Filter](docs/Filter.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex Reverb](docs/Reverb.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex ModalFx](docs/ModalFx.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex CrossMod](docs/CrossMod.md) | effetto, con sidechain | completo, provato a mano il 27/12/2026 |
+| [Cex Resonator](docs/Resonator.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex Granular](docs/Granular.md) | effetto | completo, provato a mano il 27/12/2026 |
+| [Cex Spectral](docs/Spectral.md) | effetto | completo, provato a mano il 27/12/2026 |
 | [Cex TableOsc](docs/TableOsc.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 | [Cex Additive](docs/Additive.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |
 | [Cex Gendy](docs/Gendy.md) | strumento, con modulazioni interne | costruito, da provare in Live e Bitwig |

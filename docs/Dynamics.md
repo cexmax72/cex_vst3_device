@@ -1,6 +1,6 @@
 # Cex Dynamics
 
-Inviluppo, vactrol, follower, compressore, filtro e Lorenz su due canali. VST3 e CLAP, interfaccia **Test Instrument**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Inviluppo, vactrol, follower, compressore, filtro e Lorenz su due canali. VST3 e CLAP, interfaccia **Test Instrument**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Env](img/Dynamics_env.png)
 
@@ -50,4 +50,4 @@ Il device corrispondente è `cex_audio_Dynamics`.
 - **`dynamics_test`:** Trig, Side, Sync dopo un salto, soglia e rapporto di Comp, snapshot, stato; valori a caso a 44,1, 48, 96 e 192 kHz; clic e trascinamenti simulati su tutti i comandi e sulle soglie.
 - **Carico a 48 kHz:** 2% di un core con i valori di partenza, circa 4% con due Follow in serie.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato; nel VST3 è provata anche la sidechain.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la sidechain del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

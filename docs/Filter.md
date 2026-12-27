@@ -1,6 +1,6 @@
 # Cex Filter
 
-Filtro stereo con quattro modi, LFO e inviluppo. VST3 e CLAP, interfaccia **Test Instrument**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Filtro stereo con quattro modi, LFO e inviluppo. VST3 e CLAP, interfaccia **Test Instrument**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![LP4](img/Filter_lp4.png)
 
@@ -49,4 +49,4 @@ Il device corrispondente è `cex_audio_Filter`.
 - **`filter_test`:** oscillazione, Sync dopo un salto, S&H, Spread, cambi senza scatti, ingresso mono, snapshot, stato; valori a caso a 44,1, 48, 96 e 192 kHz; clic e trascinamenti simulati su tutti i comandi.
 - **Carico a 48 kHz:** circa 4% di un core nei modi BP2, LP2 e LP4, 2% nel Moog.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

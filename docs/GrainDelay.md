@@ -1,6 +1,6 @@
 # Cex GrainDelay
 
-Delay granulare e multitap su quattro secondi di suono. VST3 e CLAP, interfaccia **Test Instrument**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Delay granulare e multitap su quattro secondi di suono. VST3 e CLAP, interfaccia **Test Instrument**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Modo Grain](img/GrainDelay_grain.png)
 
@@ -50,4 +50,4 @@ Le modifiche lavorano su una seconda copia del suono, mentre la registrazione è
 - **`graindelay_test`:** modifiche al suono, Undo, Seed, snapshot, stato; valori a caso a 44,1, 48, 96 e 192 kHz; clic e trascinamenti simulati su tutti i comandi; in Delay il segno sullo schermo coincide con il punto letto dal motore.
 - **Carico a 48 kHz:** 1,5% di un core con i valori di partenza, circa 10% con 32 grani insieme.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

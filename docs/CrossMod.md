@@ -1,6 +1,6 @@
 # Cex CrossMod
 
-Mette insieme due suoni, la traccia e una portante: sei algoritmi di modulazione incrociata, vocoder, spostatore di frequenza, Doppler, Chebyshev e operazioni sui bit. La portante è un oscillatore interno o la sidechain. VST3 e CLAP, interfaccia **Transfer Map**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Mette insieme due suoni, la traccia e una portante: sei algoritmi di modulazione incrociata, vocoder, spostatore di frequenza, Doppler, Chebyshev e operazioni sui bit. La portante è un oscillatore interno o la sidechain. VST3 e CLAP, interfaccia **Transfer Map**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Diode](img/CrossMod_diode.png)
 
@@ -63,4 +63,4 @@ Il device corrispondente è `cex_audio_CrossMod`.
 - **`crossmod_test`:** ritardo vero e dichiarato a quattro frequenze, spostamento in Hz, vocoder, Noise, sidechain assente, mono e stereo, Swap, Doppler, cambi senza scatti, mappa di Cheby e Bits contro il motore, ingresso mono, snapshot, stato; valori a caso a 44,1, 48, 96 e 192 kHz; clic e trascinamenti simulati sui comandi.
 - **Carico:** a 48 kHz meno dell'1% di un core, circa 2% nel vocoder; a 192 kHz circa 5%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la sidechain da una traccia vera; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

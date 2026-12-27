@@ -1,6 +1,6 @@
 # Cex Reverb
 
-Riverbero stereo con due modelli, Classic e Space, Freeze e Duck. VST3 e CLAP, interfaccia **Tail Analyzer**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Riverbero stereo con due modelli, Classic e Space, Freeze e Duck. VST3 e CLAP, interfaccia **Tail Analyzer**. Versione 1.0.0, 23/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Classic](img/Reverb_classic.png)
 
@@ -50,4 +50,4 @@ Il device corrispondente è `cex_audio_Reverb`.
 - **`reverb_test`:** Freeze per 8 secondi (Space non cambia, Classic perde 2,4 dB, per la memoria a 16 bit), Pre-Delay libero e a tempo, Duck, Width, cambi senza scatti, ingresso mono, snapshot, stato; valori a caso a 44,1, 48, 96 e 192 kHz; clic e trascinamenti simulati sui comandi.
 - **Carico a 48 kHz:** meno di 1% di un core con Classic, circa 2% con Space.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

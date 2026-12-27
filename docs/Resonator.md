@@ -1,6 +1,6 @@
 # Cex Resonator
 
-La traccia fa suonare corde, piastre, campane, una voce FM o un synth ad accordi. Si accorda con una manopola o con le note MIDI, fino a quattro alla volta. VST3 e CLAP, interfaccia **Structure Map**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+La traccia fa suonare corde, piastre, campane, una voce FM o un synth ad accordi. Si accorda con una manopola o con le note MIDI, fino a quattro alla volta. VST3 e CLAP, interfaccia **Structure Map**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Corde per simpatia](img/Resonator_sympa.png)
 
@@ -60,4 +60,4 @@ Il device corrispondente è `cex_audio_Resonator`.
 - **`resonator_test`:** note, Gate, quattro voci, colpi a tempo, Synth, Freeze, cambi senza scatti, ritardo dichiarato, ingresso mono, snapshot, stato; valori a caso a 44,1, 48, 96 e 192 kHz; clic e trascinamenti simulati sui comandi.
 - **Carico a 48 kHz:** dall'1 al 5% di un core. A 192 kHz Comb arriva a circa 15%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano, dichiarano l'ingresso MIDI e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; le note MIDI da una traccia vera; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.

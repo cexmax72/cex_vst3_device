@@ -1,6 +1,6 @@
 # Cex Granular
 
-Quattro secondi di suono restano in memoria e si rileggono a pezzi: a grani, allungati, in ripetizione o come spettri. VST3 e CLAP, interfaccia **Buffer Scope**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Quattro secondi di suono restano in memoria e si rileggono a pezzi: a grani, allungati, in ripetizione o come spettri. VST3 e CLAP, interfaccia **Buffer Scope**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico; provato a mano il 27/12/2026, ok.
 
 ![Granular](img/Granular_dense.png)
 
@@ -60,4 +60,4 @@ Il device corrispondente è `cex_audio_Granular`.
 - **Ritardo di Looping:** disegnato e misurato coincidono entro 2 ms con Size a zero. Size più alto aggiunge qualche millisecondo, per la finestra che cambia l'altezza.
 - **Carico:** dall'1 al 2% di un core a 48 kHz, fino al 5% a 192 kHz.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; Load e Save con le finestre di Windows; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 27/12/2026, ok.
