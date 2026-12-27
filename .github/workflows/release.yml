@@ -1,0 +1,18 @@
+# Un tag v* pubblica una release con i pacchetti di dist e le note di docs/release
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum *.zip > ../SHA256.txt)
+          gh release create "$GITHUB_REF_NAME" dist/*.zip SHA256.txt --verify-tag --title "Cex VST3 $GITHUB_REF_NAME" --notes-file "docs/release/$GITHUB_REF_NAME.md"

@@ -20,3 +20,10 @@ powershell -ExecutionPolicy Bypass -File tools/fai_dist.ps1
 ```
 
 Crea i quattro zip di `dist`, con licenza e crediti. Solo gli zip vanno nel repository: le cartelle `dist/VST3` e `dist/CLAP` restano fuori.
+
+## Pubblicare una release
+
+1. Rifare i pacchetti e scrivere le note in `docs/release/v<versione>.md`.
+2. Commit e push, poi un tag con lo stesso nome: `git tag v<versione>` e `git push origin v<versione>`.
+
+Il workflow `.github/workflows/release.yml` crea la release e allega gli zip di `dist`.

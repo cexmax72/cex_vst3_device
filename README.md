@@ -20,14 +20,14 @@ Questa pagina spiega come installarli, i comandi comuni a tutti e come iniziare 
 
 ## Scaricare e installare
 
-I pacchetti sono nella cartella [dist](dist). Si può prendere solo quello che serve: apri il file e premi il tasto di download.
+I pacchetti sono nell'[ultima release](https://github.com/cexmax72/cex_vst3_device/releases/latest). Si può prendere solo quello che serve: un clic sul nome lo scarica.
 
 | Pacchetto | Contiene |
 |---|---|
-| [Cex-VST3-Effetti.zip](dist/Cex-VST3-Effetti.zip) | CrossMod, Dynamics, Filter, GrainDelay, Granular, ModalFx, Resonator, Reverb, Shatter, Spectral |
-| [Cex-VST3-Strumenti.zip](dist/Cex-VST3-Strumenti.zip) | Additive, Ambient, Gendy, HarmOsc, MacroVoice, ModalVoice, Pulsar, ShapeOsc, Strings, TableOsc, Terrain, TideOsc, Wavetable |
-| [Cex-VST3-DrumMachine.zip](dist/Cex-VST3-DrumMachine.zip) | AmenBreak, OrbitDrum |
-| [Cex-VST3-MIDI.zip](dist/Cex-VST3-MIDI.zip) | Conductor, DrumMap, Permute, RandomSeq |
+| [Cex-VST3-Effetti.zip](https://github.com/cexmax72/cex_vst3_device/releases/latest/download/Cex-VST3-Effetti.zip) | CrossMod, Dynamics, Filter, GrainDelay, Granular, ModalFx, Resonator, Reverb, Shatter, Spectral |
+| [Cex-VST3-Strumenti.zip](https://github.com/cexmax72/cex_vst3_device/releases/latest/download/Cex-VST3-Strumenti.zip) | Additive, Ambient, Gendy, HarmOsc, MacroVoice, ModalVoice, Pulsar, ShapeOsc, Strings, TableOsc, Terrain, TideOsc, Wavetable |
+| [Cex-VST3-DrumMachine.zip](https://github.com/cexmax72/cex_vst3_device/releases/latest/download/Cex-VST3-DrumMachine.zip) | AmenBreak, OrbitDrum |
+| [Cex-VST3-MIDI.zip](https://github.com/cexmax72/cex_vst3_device/releases/latest/download/Cex-VST3-MIDI.zip) | Conductor, DrumMap, Permute, RandomSeq |
 
 **Serve** Windows a 64 bit con [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). Quasi sempre c'è già, perché lo installano molti programmi.
 
