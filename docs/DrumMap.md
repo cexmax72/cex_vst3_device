@@ -1,6 +1,6 @@
 # Cex DrumMap
 
-Cassa, rullante e charleston da una mappa di ritmi: ci si muove su un piano e il ritmo cambia poco alla volta. In alternativa le tre parti seguono ritmi euclidei o un crivello (Sieve). Drift li rende irregolari. Manda note MIDI a un Drum Rack o a un altro strumento. VST3 e CLAP, interfaccia **Rhythm Map**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Cassa, rullante e charleston da una mappa di ritmi: ci si muove su un piano e il ritmo cambia poco alla volta. In alternativa le tre parti seguono ritmi euclidei o un crivello (Sieve). Drift li rende irregolari. Manda note MIDI a un Drum Rack o a un altro strumento. VST3 e CLAP, interfaccia **Rhythm Map**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![La mappa, la battuta che suona e la prossima](img/DrumMap.png)
 
@@ -54,4 +54,4 @@ Il device corrispondente è `cex_midi_DrumMap`.
 - **`drummap_test`:** le note che suonano sono quelle previste sullo schermo (532 su 532), swing uguale al device, loop, salti, Reset, Repeat, canale, snapshot, stato, clip di quattro battute uguale a quello che poi si sente, valori a caso senza note appese a 44,1, 48, 96 e 192 kHz, clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 0,02% di un core; 0,2% con tutto pieno a 240 BPM, Drift e Listen.
 - **`vst3_check` e `clap_check`:** si caricano, mandano note e conservano lo stato.
-- **Da provare a mano:** il collegamento a un Drum Rack in Live e a uno strumento in Bitwig, le clip trascinate, Roto-Control, la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

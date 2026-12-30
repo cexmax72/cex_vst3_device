@@ -1,6 +1,6 @@
 # Cex AmenBreak
 
-L'Amen break scritto passo per passo, tagliato e rimontato in modo sempre diverso. VST3 e CLAP, interfaccia **Cut Map**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+L'Amen break scritto passo per passo, tagliato e rimontato in modo sempre diverso. VST3 e CLAP, interfaccia **Cut Map**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Sopra il pattern, sotto quello che si sente, in mezzo da dove viene ogni pezzo](img/AmenBreak_cut.png)
 
@@ -61,4 +61,4 @@ Il device corrispondente è `cex_instr_amenbreak`.
 - **`amenbreak_test`:** loop, Swing, cambio di pattern, Repeat, note, kit, WAV, stato, clip MIDI, livello entro 0,5 dB a 44,1, 48, 96 e 192 kHz, valori a caso, clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 0,4% di un core all'inizio, 0,6% con tutto alto. A 192 kHz: circa 1,7%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la clip trascinata nella DAW; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

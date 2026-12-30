@@ -1,6 +1,6 @@
 # Cex RandomSeq
 
-Ritmi e note a caso per tre voci, con una memoria (Déjà vu) che li fa tornare: si passa da note sempre nuove a un loop che si ripete, con tutte le vie di mezzo. Manda note MIDI a un altro strumento. VST3 e CLAP, interfaccia **Event Roll**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Ritmi e note a caso per tre voci, con una memoria (Déjà vu) che li fa tornare: si passa da note sempre nuove a un loop che si ripete, con tutte le vie di mezzo. Manda note MIDI a un altro strumento. VST3 e CLAP, interfaccia **Event Roll**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![A sinistra le note suonate, a destra i prossimi passi](img/RandomSeq.png)
 
@@ -63,4 +63,4 @@ Il device corrispondente è `cex_midi_RandomSeq`.
 - **`randomseq_test`:** griglia, loop, salti, Jitter, passi previsti uguali a quelli suonati con tutti e dieci i ritmi, canale, snapshot, stato, clip uguali a quello che si è sentito, valori a caso senza note appese a 44,1, 48, 96 e 192 kHz, clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 0,02% di un core; 0,9% con Listen e *Divide* molto fitto a 240 BPM.
 - **`vst3_check` e `clap_check`:** si caricano, mandano note e conservano lo stato.
-- **Da provare a mano:** il collegamento a uno strumento in Live e Bitwig, le clip trascinate, Roto-Control, la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

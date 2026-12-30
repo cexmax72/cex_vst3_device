@@ -1,6 +1,6 @@
 # Cex HarmOsc
 
-Synth additivo: sedici armoniche, e due dossi che decidono quali si sentono. Un secondo suono, *Perm*, usa gli stessi livelli in ordine rimescolato. Ha le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Spectrum Bench**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth additivo: sedici armoniche, e due dossi che decidono quali si sentono. Un secondo suono, *Perm*, usa gli stessi livelli in ordine rimescolato. Ha le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Spectrum Bench**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Lo spettro con i due dossi, i fili di Shuffle, le quattro uscite](img/HarmOsc_bench.png)
 
@@ -68,4 +68,4 @@ Questo non è un prodotto Mutable Instruments.
 - **`harmosc_test`:** 27 posizioni dei dossi con lo stesso volume a 44,1, 48, 96 e 192 kHz; altezza a sei frequenze, i tre modi, le buche, Quality, i livelli di Perm uno per uno, Shuffle senza clic e a tempo, Orbit, Walk, Sync, Detune, Width, Octave, Sub, 1-bit, cambi mentre suona, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** circa 3% di un core con 4 note, 5% con 8 note e due modulatori, 7-9% con 8 note e due copie. A 192 kHz: circa 5%, 9% e 10-12%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

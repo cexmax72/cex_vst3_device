@@ -1,6 +1,6 @@
 # Cex OrbitDrum
 
-Drum machine circolare: otto anelli, ognuno con la sua lunghezza, che girano insieme e si spostano uno rispetto all'altro. VST3 e CLAP, interfaccia **Orbit Map**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Drum machine circolare: otto anelli, ognuno con la sua lunghezza, che girano insieme e si spostano uno rispetto all'altro. VST3 e CLAP, interfaccia **Orbit Map**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Gli otto anelli, l'elenco con le posizioni, i valori dei passi](img/OrbitDrum_map.png)
 
@@ -70,4 +70,4 @@ Il device corrispondente è `cex_instr_OrbitDrum`.
 - **`orbitdrum_test`:** lunghezze, Divide, loop, anticipo su Play, probabilità, cambio di pattern, Fill, note, Rec, Mute, uscite, delay, suoni caricati e cambiati mentre suona, stato, clip MIDI, stessa energia a 44,1, 48, 96 e 192 kHz, valori a caso, clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 0,4% di un core con il pattern iniziale, 2,3% con otto anelli pieni, modulazioni ed effetti. A 192 kHz: circa 8%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; le quattro uscite e la clip trascinata nella DAW; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

@@ -1,6 +1,6 @@
 # Cex ShapeOsc
 
-Synth con 48 oscillatori diversi, tutti con gli stessi due comandi: *Timbre* e *Color*. Ci sono scale, accordi e le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Shape Atlas**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth con 48 oscillatori diversi, tutti con gli stessi due comandi: *Timbre* e *Color*. Ci sono scale, accordi e le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Shape Atlas**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![La mappa dei 48 modelli, l'onda e lo spettro](img/ShapeOsc_atlas.png)
 
@@ -63,4 +63,4 @@ Questo non è un prodotto Mutable Instruments.
 - **`shapeosc_test`:** i 48 modelli suonano, si spengono e hanno lo stesso volume a 44,1, 48, 96 e 192 kHz; altezza a sei frequenze, pulizia del ricampionamento, i tre modi, scale e accordi, Octave, Detune, Drift, Rate e Bits, due copie insieme, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** circa 2% di un core con 4 note, 4% con 8 note e due modulatori, 8% con 8 accordi da 4 oscillatori. A 192 kHz: circa 4%, 9% e 11%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

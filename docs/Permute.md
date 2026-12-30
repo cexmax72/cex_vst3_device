@@ -1,6 +1,6 @@
 # Cex Permute
 
-Suona fino a otto note scelte, una volta ciascuna, in un ordine che ha un numero. Con 8 note gli ordini sono 40 320, e lo stesso numero ridà sempre la stessa melodia. Manda note MIDI a un altro strumento. VST3 e CLAP, interfaccia **Braid Chart**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Suona fino a otto note scelte, una volta ciascuna, in un ordine che ha un numero. Con 8 note gli ordini sono 40 320, e lo stesso numero ridà sempre la stessa melodia. Manda note MIDI a un altro strumento. VST3 e CLAP, interfaccia **Braid Chart**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Una riga per ciclo e un filo per nota](img/Permute.png)
 
@@ -54,4 +54,4 @@ Il device corrispondente è `cex_midi_Permute`.
 - **`permute_test`:** tutti gli ordini da 1 a 8 note andata e ritorno, loop, salti, note tenute, canale, snapshot, stato, clip MIDI uguali a quello che si sente, valori a caso senza note appese a 44,1, 48, 96 e 192 kHz, clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 0,02% di un core; 0,5% con Listen a 1/32 e 240 BPM.
 - **`vst3_check` e `clap_check`:** si caricano, mandano note e conservano lo stato.
-- **Da provare a mano:** il collegamento a uno strumento in Live e Bitwig, le clip trascinate, Roto-Control, la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

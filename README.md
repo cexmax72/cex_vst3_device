@@ -42,7 +42,7 @@ I plug-in si trovano sotto il produttore **Cex**. Per aggiornare, sostituisci le
 
 I file non hanno una firma digitale, quindi Windows può mostrare un avviso.
 
-> **A che punto sono:** nove effetti sono stati provati a mano. Cex Shatter, gli strumenti, le drum machine e i plug-in MIDI hanno superato i controlli automatici, ma non ancora la prova a mano nelle DAW.
+> **A che punto sono:** tutti i 29 plug-in hanno superato i controlli automatici e la prova a mano nelle DAW.
 
 ## Primi cinque minuti
 

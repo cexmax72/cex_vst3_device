@@ -16,6 +16,8 @@ Due plug-in minimi, in `prove/`, compilati in VST3 e CLAP dallo stesso codice:
 
 ## Prove a mano
 
+Fase chiusa il 30/12/2026: le prove sono state fatte sui 29 plug-in veri, tutte ok. Resta aperta la prova 8 (Launchpad), che nei plug-in non c'è ancora. La tabella dei due plug-in minimi non è stata compilata.
+
 | # | Prova | Live, VST3 | Bitwig, VST3 | Bitwig, CLAP |
 |---|---|---|---|---|
 | 1 | Si carica e la finestra si apre | | | |

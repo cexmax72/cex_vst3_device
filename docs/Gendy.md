@@ -1,6 +1,6 @@
 # Cex Gendy
 
-Synth stocastico, dal GENDYN di Iannis Xenakis: l'onda è un poligono, e a ogni ciclo i suoi punti si spostano a caso, in altezza e in durata. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Polygon Scope**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth stocastico, dal GENDYN di Iannis Xenakis: l'onda è un poligono, e a ogni ciclo i suoi punti si spostano a caso, in altezza e in durata. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Polygon Scope**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Un ciclo dell'onda, l'intonazione e le leggi](img/Gendy_polygon.png)
 
@@ -56,4 +56,4 @@ Il device corrispondente è `cex_instr_Gendy`.
 - **`gendy_test`:** altezza a tre frequenze, sette leggi, specchi, Low, intonazione mostrata e suonata, New e legato, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 1% di un core con 4 note; 4% con 8 note, tutto acceso e due modulatori. A 192 kHz: 4% e 8%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

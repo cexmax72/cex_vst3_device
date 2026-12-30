@@ -1,6 +1,6 @@
 # Cex Shatter
 
-Spezza e trasforma il suono a tempo: dieci effetti disposti su una griglia di 16 passi, 16 scene, tasti Punch da tenere premuti. VST3 e CLAP, interfaccia **Stage Scope**. Versione 1.0.0, 27/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Spezza e trasforma il suono a tempo: dieci effetti disposti su una griglia di 16 passi, 16 scene, tasti Punch da tenere premuti. VST3 e CLAP, interfaccia **Stage Scope**. Versione 1.0.0, 27/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Il suono dopo ogni effetto, con i blocchi della griglia](img/Shatter.png)
 
@@ -74,4 +74,4 @@ Il device corrispondente è `cex_audio_Shatter`.
 - **`shatter_test`:** griglia vuota e DAW ferma = suono identico; blocchi al loro posto, loop della DAW, Quantize anche in 3/4, note, Gate, Punch, Undo, stato; previsioni dello schermo giuste 40 volte su 40; valori a caso a 44,1, 48, 96 e 192 kHz, poi il suono torna intatto; clic e trascinamenti simulati su tutti i comandi.
 - **Carico a 48 kHz:** meno dell'1% di un core con il pattern iniziale, circa 2-3% con i dieci effetti insieme.
 - **`vst3_check` e `clap_check`:** si caricano, suonano, dichiarano l'ingresso MIDI e conservano lo stato.
-- **Da provare a mano:** suono e ritmo in Live e Bitwig, note per le scene, automazione di Punch e Param, Roto-Control, la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

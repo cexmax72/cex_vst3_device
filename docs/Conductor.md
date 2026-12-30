@@ -1,6 +1,6 @@
 # Cex Conductor
 
-Compone da solo musica lenta a cinque parti: melodia, basso, accordi, note leggere (Ghost) e percussioni, su accordi che cambiano. Manda note e controller MIDI agli strumenti. Riunisce i device Conductor e Part: una copia dirige, altre copie possono seguirla. VST3 e CLAP, interfaccia **Full Score**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Compone da solo musica lenta a cinque parti: melodia, basso, accordi, note leggere (Ghost) e percussioni, su accordi che cambiano. Manda note e controller MIDI agli strumenti. Riunisce i device Conductor e Part: una copia dirige, altre copie possono seguirla. VST3 e CLAP, interfaccia **Full Score**. Versione 1.0.0, 26/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![La partitura: due battute passate e dieci che verranno](img/Conductor.png)
 
@@ -65,4 +65,4 @@ I device corrispondenti sono `cex_midi_Conductor` e `cex_midi_Part`.
 - **`conductor_test`:** le note previste sullo schermo sono quelle che suonano, anche in un loop; le clip di 16 battute sono uguali a quello che poi si sente; silenzi, accordi, loop, salti, tre copie collegate, controller, snapshot, stato, valori a caso senza note appese a 44,1, 48, 96 e 192 kHz, clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 0,03% di un core, anche con tutto pieno a 240 BPM; 1,9% con Listen.
 - **`vst3_check` e `clap_check`:** si caricano, mandano note e conservano lo stato.
-- **Da provare a mano:** il link fra copie in Live e in Bitwig, i controller sugli strumenti, le clip trascinate (in Live, più file insieme), Roto-Control, la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

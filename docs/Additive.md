@@ -1,6 +1,6 @@
 # Cex Additive
 
-Synth additivo: due spettri di 32 armoniche da disegnare, e Morph per passare dall'uno all'altro. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Spectrum Editor**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth additivo: due spettri di 32 armoniche da disegnare, e Morph per passare dall'uno all'altro. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Spectrum Editor**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Lo spettro e la griglia delle modulazioni](img/Additive_spectrum.png)
 
@@ -56,4 +56,4 @@ Il device corrispondente è `cex_instr_Additive`.
 - **Carico a 48 kHz:** 5% di un core con 4 note; 13% con 8 note, Damp, Drift e due modulatori. A 192 kHz: 22% e 49%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
 - **Cex TableOsc**, passato alle parti comuni, ha ripetuto tutte le sue prove; il suono è identico a prima.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra per scegliere il file; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

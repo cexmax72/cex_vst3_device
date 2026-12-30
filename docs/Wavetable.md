@@ -1,6 +1,6 @@
 # Cex Wavetable
 
-Synth con 64 onde disposte su una mappa di 8 per 8. Ogni nota suona un punto fra le quattro onde più vicine, e un percorso fa camminare il punto sulla mappa. Ha le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Path Unrolled**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth con 64 onde disposte su una mappa di 8 per 8. Ogni nota suona un punto fra le quattro onde più vicine, e un percorso fa camminare il punto sulla mappa. Ha le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Path Unrolled**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Un giro del percorso, le armoniche, la mappa](img/Wavetable_path.png)
 
@@ -65,4 +65,4 @@ Questo non è un prodotto Mutable Instruments.
 - **`wavetable_test`:** 27 punti delle tre mappe con lo stesso volume a 44,1, 48, 96 e 192 kHz; altezza a sei frequenze, i cinque percorsi, Snap, Offset, Sync, Detune, Width, Octave, Square, 1-bit, cambi di banco, percorso e copie mentre suona, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** circa 4% di un core con 4 note, 6% con 8 note e due modulatori, 7-10% con 8 note e le pieghe. A 192 kHz: circa 6%, 14% e 15%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

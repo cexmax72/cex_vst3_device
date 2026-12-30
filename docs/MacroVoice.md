@@ -1,6 +1,6 @@
 # Cex MacroVoice
 
-Synth con 24 modelli di sintesi, dal virtual analog alle percussioni, tutti con gli stessi tre comandi: Harmonics, Timbre e Morph. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Strike Scope**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth con 24 modelli di sintesi, dal virtual analog alle percussioni, tutti con gli stessi tre comandi: Harmonics, Timbre e Morph. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Strike Scope**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![I modelli, le due uscite e il colpo](img/MacroVoice_strike.png)
 
@@ -62,4 +62,4 @@ Questo non è un prodotto Mutable Instruments.
 - **`macrovoice_test`:** i 24 modelli suonano e si spengono, stesso volume a 48, 96 e 192 kHz, altezza a cinque frequenze, Ping, Hold, note ripetute, due copie insieme, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** circa 1% di un core con 4 note, fino al 2,5% con 8. A 192 kHz: 3-4% e 7%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

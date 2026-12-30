@@ -1,6 +1,6 @@
 # Cex Pulsar
 
-Synth a treni di impulsi, dalla sintesi pulsar di Curtis Roads: la velocità del treno è la nota, la frequenza dentro gli impulsi è il timbro. Ogni nota ha tre treni, uno per formante. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Train Scope**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth a treni di impulsi, dalla sintesi pulsar di Curtis Roads: la velocità del treno è la nota, la frequenza dentro gli impulsi è il timbro. Ogni nota ha tre treni, uno per formante. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Train Scope**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![Otto impulsi dei tre treni](img/Pulsar_train.png)
 
@@ -55,4 +55,4 @@ Il device corrispondente è `cex_instr_Pulsar`.
 - **`pulsar_test`:** altezza, aliasing, posizione delle formanti, maschera, Random, Channel, Freeze, Sync sulla griglia, Sweep, Jitter, onda User, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 1% di un core con 4 note; 4% con 8 note, impulsi lunghi e due modulatori. A 192 kHz: 3% e 15%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

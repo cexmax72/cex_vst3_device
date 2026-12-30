@@ -1,6 +1,6 @@
 # Cex Ambient
 
-Synth per tessiture lente: una nuvola di grani, otto corde o barre, quattro ritmi e un delay che si incrocia fra sinistra e destra. Una nota fa partire nuvola e corde insieme. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Four Gauges**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth per tessiture lente: una nuvola di grani, otto corde o barre, quattro ritmi e un delay che si incrocia fra sinistra e destra. Una nota fa partire nuvola e corde insieme. Ha le stesse modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Four Gauges**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![I quattro strumenti di misura](img/Ambient_gauges.png)
 
@@ -61,4 +61,4 @@ Il device corrispondente è `cex_instr_Ambient`.
 - **`ambient_test`:** altezza, cambio di banco e di parti senza scatti, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, canali MIDI, ritmi, collegamenti uguali alla manopola spostata, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** 5% di un core con 4 note; 11% con 8 note e tutto al massimo. A 192 kHz: 21% e 43%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

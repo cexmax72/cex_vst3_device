@@ -1,6 +1,6 @@
 # Cex TableOsc
 
-Oscillatore a tabelle: 64 forme d'onda in fila, da attraversare con Position. È il primo strumento della serie, e porta le modulazioni interne che avranno anche gli altri. VST3 e CLAP, interfaccia **Table Map**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Oscillatore a tabelle: 64 forme d'onda in fila, da attraversare con Position. È il primo strumento della serie, e porta le modulazioni interne che avranno anche gli altri. VST3 e CLAP, interfaccia **Table Map**. Versione 1.0.0, 24/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![La tabella e la griglia delle modulazioni](img/TableOsc_table.png)
 
@@ -76,4 +76,4 @@ La tabella nuova si calcola fuori dal thread audio, nel banco che non sta suonan
 - **`tableosc_test`:** altezza a tre frequenze, aliasing sotto -120 dB, stesso suono con blocchi da 1 a 1000 campioni, voci, legato, pedale, bend, collegamenti, tempo, cambi di banco mentre suona, WAV, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati sui comandi e sugli editor.
 - **Carico a 48 kHz:** 2% di un core con 4 note; 18% con 8 note, 4 copie, Sync e due modulatori. A 192 kHz: 14% e 66%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; le finestre per scegliere il file; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.

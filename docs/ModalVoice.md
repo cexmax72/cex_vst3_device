@@ -1,6 +1,6 @@
 # Cex ModalVoice
 
-Synth a modelli fisici: un corpo suonato con l'arco, col soffio o con un colpo. Il corpo può essere una barra che diventa campana, una corda, un accordo di corde, uno degli otto materiali, oppure Ominous, che è sintesi FM. Ci sono le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Partial Chart**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico, da provare in Live e Bitwig.
+Synth a modelli fisici: un corpo suonato con l'arco, col soffio o con un colpo. Il corpo può essere una barra che diventa campana, una corda, un accordo di corde, uno degli otto materiali, oppure Ominous, che è sintesi FM. Ci sono le modulazioni interne di Cex TableOsc. VST3 e CLAP, interfaccia **Partial Chart**. Versione 1.0.0, 25/12/2026: costruito e controllato in automatico; provato a mano il 30/12/2026, ok.
 
 ![I parziali della campana da chiesa e lo spettro della nota](img/ModalVoice_chart.png)
 
@@ -66,4 +66,4 @@ Questo non è un prodotto Mutable Instruments.
 - **`modalvoice_test`:** corpi, materiali ed eccitatori con lo stesso volume a 44,1, 48, 96 e 192 kHz; altezza a sei frequenze; i primi parziali sono dove li mette il grafico; Damping, Contour, Freeze, colpi ripetuti, WAV, cambio di corpo, due copie insieme, stesso suono con blocchi da 1 a 1000 campioni, voci, pedale, collegamenti, tempo, stato, snapshot, valori scritti a mano; note e valori a caso a quattro frequenze; clic e trascinamenti simulati.
 - **Carico a 48 kHz:** circa 4-6% di un core con 4 note, 10-12% con 8 note, 22% con 8 note di Ominous. A 192 kHz: circa 7-9%, 15-19% e 27%.
 - **`vst3_check` e `clap_check`:** si caricano, suonano una nota e conservano lo stato.
-- **Da provare a mano:** Live, Bitwig e Roto-Control; la finestra del CLAP.
+- **Prove a mano:** fatte dall'utente il 30/12/2026, ok.
