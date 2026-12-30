@@ -33,4 +33,4 @@ Due plug-in minimi, in `prove/`, compilati in VST3 e CLAP dallo stesso codice:
 
 - `clap-juce-extensions` (commit 86d8ada) compila e funziona con JUCE 9.0.6, anche se il suo README cita solo JUCE 6, 7 e 8.
 - JUCE aggiunge al VST3 circa 2.000 parametri nascosti per i controlli MIDI. Negli effetti si tolgono con `JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0`; negli instrument servono per pitch bend e modulazione.
-- La cartella di rete X: è lenta per compilare: JUCE e la cartella di build stanno meglio su C: (`-DCEX_JUCE_DIR=`).
+- Per compilare conviene un percorso breve e senza spazi: JUCE e la cartella di build stanno meglio su C: (`-DCEX_JUCE_DIR=`).

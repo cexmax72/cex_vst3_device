@@ -15,7 +15,7 @@ constexpr const char* kPlain5[kSounds] { "kick", "snare", "snare ghost", "ride",
 juce::File kitFile(int kit, int t)
 {
 	const auto& k = kKitFiles[kit - 1]; const auto rel = juce::String(k.folder) + "/" + k.file[t] + ".wav";
-	for (const auto& d : { juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Cex AmenBreak"), juce::File("X:/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples") }) if (const auto f = d.getChildFile(rel); f.existsAsFile()) return f;
+	for (const auto& d : { juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Cex AmenBreak"), juce::File("D:/Musica Elettronica/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples") }) if (const auto f = d.getChildFile(rel); f.existsAsFile()) return f;
 	return {};
 }
 std::unique_ptr<Sound> fromReader(juce::AudioFormatReader& r)
