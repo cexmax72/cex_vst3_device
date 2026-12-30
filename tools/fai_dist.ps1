@@ -1,4 +1,7 @@
 # Prepara i quattro pacchetti VST3 di dist, con licenza e crediti
+# Uso: fai_dist.ps1                    tutti
+#      fai_dist.ps1 -Solo DrumMachine  solo quelli indicati
+param([string[]]$Solo)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $dist = Join-Path $root 'dist'
 $sets = [ordered]@{
@@ -19,7 +22,9 @@ Cex: plug-in VST3 per Windows a 64 bit
 Guida e codice sorgente: https://github.com/cexmax72/cex_vst3_device
 Licenza: GNU AGPLv3 (LICENSE.txt). Crediti: CREDITI.md
 '@ | Set-Content (Join-Path $tmp 'LEGGIMI.txt') -Encoding utf8
+if ($Solo) { foreach ($k in $Solo) { if (-not $sets.Contains($k)) { throw "Pacchetto sconosciuto: $k" } } }
 foreach ($k in $sets.Keys) {
+	if ($Solo -and $Solo -notcontains $k) { continue }
 	$zip = Join-Path $dist "Cex-VST3-$k.zip"; $names = $sets[$k] | ForEach-Object { "Cex $_.vst3" }
 	& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $tmp LEGGIMI.txt LICENSE.txt CREDITI.md -C (Join-Path $dist 'VST3') @names
 	if ($LASTEXITCODE) { throw "tar: $k" }
